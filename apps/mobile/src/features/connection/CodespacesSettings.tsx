@@ -801,6 +801,7 @@ function ComputerSettings({
                           onPress: () =>
                             void execute({
                               action: "delete",
+                              ...(managed?.hostProjectId ? { force: true } : {}),
                               name: space.name,
                               clientRequestId: uuidv4(),
                             }),
