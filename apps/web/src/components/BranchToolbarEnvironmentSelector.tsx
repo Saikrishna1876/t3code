@@ -173,8 +173,10 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
                   }
                   closeOnClick
                 >
-                  <EnvironmentMachineIcon kind={environment.machine} className="size-3" />
-                  {environment.label}
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <EnvironmentMachineIcon kind={environment.machine} className="size-3" />
+                    <span className="min-w-0 truncate">{environment.label}</span>
+                  </span>
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>
