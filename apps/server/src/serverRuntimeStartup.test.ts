@@ -54,8 +54,11 @@ it.effect.each([
   "launch-failure",
   "project-failure",
   "project-refused",
+  "foreign-project",
 ] as const)("keeps bootstrap launch failures separate from project failures: %s", (scenario) =>
   Effect.gen(function* () {
+    const foreignProject = scenario === "foreign-project";
+    const startupFails = scenario === "project-failure" || foreignProject;
     const projectId = ProjectId.make("bootstrap-project");
     const instanceId = ProviderInstanceId.make(
       scenario === "disabled-default" ? "custom" : "codex",
@@ -104,6 +107,7 @@ it.effect.each([
         noBrowser: true,
         startupPresentation: "browser",
         autoBootstrapProjectFromCwd: true,
+        singleProject: foreignProject,
       }),
       Layer.mock(Keybindings.Keybindings)({ start: Effect.void }),
       Layer.mock(LegacyV1ThreadImporter.LegacyV1ThreadImporter)({
@@ -153,7 +157,29 @@ it.effect.each([
           capabilities: { repositoryIdentity: true },
         }),
       }),
-      Layer.mock(ProjectStore.ProjectStoreV2)({}),
+      Layer.mock(ProjectStore.ProjectStoreV2)({
+        list: () =>
+          Effect.succeed([
+            {
+              projectId,
+              title: "Foreign project",
+              workspaceRoot: "/unrelated-project",
+              hasCustomTitle: false,
+              defaultModelSelection: null,
+              defaultThreadEnvMode: null,
+              autoPull: false,
+              faviconPath: null,
+              projectIcon: null,
+              scripts: [],
+              trackedFolders: [],
+              pinnedAt: null,
+              archivedAt: null,
+              createdAt: "2026-01-01T00:00:00Z",
+              updatedAt: "2026-01-01T00:00:00Z",
+              deletedAt: null,
+            },
+          ]),
+      }),
       Layer.mock(ProjectService.ProjectService)({
         bootstrap: () =>
           scenario === "project-failure"
@@ -225,9 +251,9 @@ it.effect.each([
       const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
       yield* startup.markHttpListening;
       const ready = yield* Effect.exit(startup.awaitCommandReady);
-      assert.equal(Exit.isSuccess(ready), scenario !== "project-failure");
+      assert.equal(Exit.isSuccess(ready), !startupFails);
       const welcome = events.find((event) => event.type === "welcome");
-      if (scenario === "project-failure") {
+      if (startupFails) {
         assert.isUndefined(welcome);
       } else {
         assert.isDefined(welcome);

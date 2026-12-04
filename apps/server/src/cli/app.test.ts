@@ -181,11 +181,12 @@ describe("t3 server command safety", () => {
     ),
   );
 
-  it.effect("does not offer auto-bootstrap in serve help, since serve never bootstraps", () =>
+  it.effect("offers single-project hosting explicitly in serve help", () =>
     Effect.gen(function* () {
       yield* runCli(["serve", "--help"]);
       const help = (yield* TestConsole.logLines).join("\n");
       expect(help).toContain("--no-browser");
+      expect(help).toContain("--single-project");
       expect(help).not.toContain("--auto-bootstrap-project-from-cwd");
     }).pipe(Effect.provide(Layer.fresh(TestConsole.layer))),
   );

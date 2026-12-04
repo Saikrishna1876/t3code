@@ -345,6 +345,24 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
   } satisfies AutoBootstrapWelcomeTargets;
 });
 
+const checkSingleProjectState = Effect.fn("serverRuntimeStartup.checkSingleProjectState")(
+  function* () {
+    const config = yield* ServerConfig.ServerConfig;
+    if (!config.singleProject) return;
+    const projects = yield* (yield* ProjectStore.ProjectStoreV2).list();
+    const invalid =
+      projects.find(
+        (project) => project.workspaceRoot !== config.cwd || project.trackedFolders.length > 0,
+      ) ?? projects[1];
+    if (invalid) {
+      return yield* new ProjectService.ProjectInvalidError({
+        projectId: invalid.projectId,
+        detail: "This server's saved state does not match its startup project.",
+      });
+    }
+  },
+);
+
 const resolveStartupBrowserTarget = Effect.gen(function* () {
   const serverConfig = yield* ServerConfig.ServerConfig;
   const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
@@ -555,7 +573,10 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       ),
       recover: runStartupPhase(
         "orchestration-v2.recovery",
-        migrateThreadTargets().pipe(Effect.andThen(providerRuntimeRecovery.recover)),
+        checkSingleProjectState().pipe(
+          Effect.andThen(migrateThreadTargets()),
+          Effect.andThen(providerRuntimeRecovery.recover),
+        ),
       ),
       recoverDelegatedTasks: runStartupPhase(
         "orchestration-v2.delegated-tasks.recover",

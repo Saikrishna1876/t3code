@@ -11,6 +11,7 @@ import {
   type ThreadId,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as Clock from "effect/Clock";
 import { isWslSharePath } from "@t3tools/shared/path";
@@ -25,6 +26,7 @@ import * as Path from "effect/Path";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 
+import * as ServerConfig from "../config.ts";
 import { withCommandMetrics } from "../observability/Metrics.ts";
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
@@ -204,6 +206,7 @@ export const make = Effect.gen(function* () {
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
+  const config = yield* ServerConfig.ServerConfig;
   const isManagedWorktreePath = yield* makeIsManagedWorktreePath;
   const isWorktreeContainer = yield* makeIsWorktreeContainer.pipe(
     Effect.provide(ProcessRunner.layer),
@@ -240,6 +243,7 @@ export const make = Effect.gen(function* () {
   const syncFolders = Effect.fn("ProjectService.syncFolders")(function* (
     row: ProjectStore.ProjectRow,
   ) {
+    if (config.singleProject) return row;
     const now = yield* Clock.currentTimeMillis;
     if ((folderSyncDue.get(row.projectId) ?? 0) > now) return;
     folderSyncDue.set(row.projectId, now + FOLDER_SYNC_INTERVAL_MS);
@@ -308,6 +312,21 @@ export const make = Effect.gen(function* () {
         ),
       );
 
+  const checkSingleProjectRoot = Effect.fn("ProjectService.checkSingleProjectRoot")(function* (
+    projectId: ProjectId,
+    workspaceRoot: string,
+  ) {
+    if (!config.singleProject) return;
+    const root = path.resolve(
+      expandHomePath(workspaceRoot.trim(), yield* HostProcess.HomeDirectory),
+    );
+    if (root !== config.cwd)
+      return yield* new ProjectInvalidError({
+        projectId,
+        detail: "This server is dedicated to its startup project.",
+      });
+  });
+
   const rejectWorktreeContainer = Effect.fn("ProjectService.rejectWorktreeContainer")(function* (
     projectId: ProjectId,
     workspaceRoot: string,
@@ -320,10 +339,12 @@ export const make = Effect.gen(function* () {
   });
   // A folder may be missing from disk: it shows as missing until it is restored or removed.
   const withDiscovered = (workspaceRoot: string, added: ReadonlyArray<ProjectTrackedFolder>) =>
-    projectFolders({ workspaceRoot, trackedFolders: added }).pipe(
-      Effect.provideService(FileSystem.FileSystem, fileSystem),
-      Effect.provideService(Path.Path, path),
-    );
+    config.singleProject
+      ? Effect.succeed(added)
+      : projectFolders({ workspaceRoot, trackedFolders: added }).pipe(
+          Effect.provideService(FileSystem.FileSystem, fileSystem),
+          Effect.provideService(Path.Path, path),
+        );
 
   const normalizeTrackedFolders = (
     projectId: ProjectId,
@@ -335,6 +356,9 @@ export const make = Effect.gen(function* () {
     const normalized: Array<ProjectTrackedFolder> = [];
     // The server finds the repositories inside the project folder itself; callers add the rest.
     for (const folder of folders.filter((entry) => entry.discovered !== true)) {
+      if (config.singleProject) {
+        return invalid("This single-project server cannot track folders outside its project.");
+      }
       if (!path.isAbsolute(folder.path)) {
         return invalid(`Tracked folder '${folder.path}' must be an absolute path.`);
       }
@@ -585,6 +609,7 @@ export const make = Effect.gen(function* () {
 
   const create: ProjectService["Service"]["create"] = Effect.fn("ProjectService.create")(
     function* (input) {
+      yield* checkSingleProjectRoot(input.projectId, input.workspaceRoot);
       yield* rejectWslSharePath(input.projectId, input.workspaceRoot);
       const workspaceRoot = yield* normalizeWorkspaceRoot({
         projectId: input.projectId,
@@ -622,6 +647,7 @@ export const make = Effect.gen(function* () {
         return yield* new ProjectNotFoundError({ projectId: input.projectId });
       }
       const previousRoot = existing.value.workspaceRoot;
+      yield* checkSingleProjectRoot(input.projectId, input.workspaceRoot ?? previousRoot);
       if (input.workspaceRoot !== undefined && input.workspaceRoot !== previousRoot) {
         yield* rejectWslSharePath(input.projectId, input.workspaceRoot);
       }

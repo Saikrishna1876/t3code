@@ -220,23 +220,29 @@ export function buildSidebarProjectSnapshots(
 export function buildSidebarProjectPickerEntries(input: {
   groups: ReadonlyArray<SidebarProjectSnapshot>;
   preferredProjectRef: ScopedProjectRef | null;
+  separateEnvironmentIds?: ReadonlySet<EnvironmentId>;
 }) {
   const preferredProjectRef = input.preferredProjectRef;
+  const matchesPreferred = (project: SidebarProjectGroupMember) =>
+    preferredProjectRef !== null &&
+    project.environmentId === preferredProjectRef.environmentId &&
+    project.id === preferredProjectRef.projectId;
+  const isSeparate = (project: SidebarProjectGroupMember) =>
+    input.separateEnvironmentIds?.has(project.environmentId) ?? false;
   const entries = input.groups.flatMap((group): SidebarProjectPickerEntry[] => {
-    const members = group.memberProjects.filter(isPickableProjectMember);
-    const isPreferred = preferredProjectRef
-      ? group.memberProjectRefs.some(
-          (projectRef) =>
-            projectRef.environmentId === preferredProjectRef.environmentId &&
-            projectRef.projectId === preferredProjectRef.projectId,
-        )
-      : false;
+    const pickableMembers = group.memberProjects.filter(isPickableProjectMember);
+    const separate = pickableMembers.filter(isSeparate);
+    const members = pickableMembers.filter((project) => !isSeparate(project));
+    const isPreferred =
+      preferredProjectRef && !separate.some(matchesPreferred)
+        ? group.memberProjectRefs.some(
+            (projectRef) =>
+              projectRef.environmentId === preferredProjectRef.environmentId &&
+              projectRef.projectId === preferredProjectRef.projectId,
+          )
+        : false;
     const preferredProject = preferredProjectRef
-      ? (members.find(
-          (project) =>
-            project.environmentId === preferredProjectRef.environmentId &&
-            project.id === preferredProjectRef.projectId,
-        ) ??
+      ? (members.find(matchesPreferred) ??
         selectGroupDefaultProject(
           members.filter((project) => project.environmentId === preferredProjectRef.environmentId),
         ))
@@ -247,9 +253,15 @@ export function buildSidebarProjectPickerEntries(input: {
         (project) => project.environmentId === group.environmentId && project.id === group.id,
       ) ??
       members[0];
-    if (!targetProject) return [];
 
-    return [{ group, targetProject, isPreferred }];
+    return [
+      ...(targetProject ? [{ group, targetProject, isPreferred }] : []),
+      ...separate.map((targetProject) => ({
+        group,
+        targetProject,
+        isPreferred: matchesPreferred(targetProject),
+      })),
+    ];
   });
   // The current project leads, even ahead of pinned projects.
   const preferred = entries.find((entry) => entry.isPreferred);

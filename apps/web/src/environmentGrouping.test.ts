@@ -319,6 +319,40 @@ describe("environment grouping", () => {
     });
   });
 
+  it("offers a dedicated Codespace separately from local folders in the same repository", () => {
+    const local = makeProject({ repositoryIdentity, workspaceRoot: "/local/shared-repo/server" });
+    const cloud = makeProject({
+      id: ProjectId.make("codespace-root"),
+      environmentId: remoteEnvironmentId,
+      repositoryIdentity,
+      workspaceRoot: "/workspaces/shared-repo",
+    });
+    const groups = buildSidebarProjectSnapshots({
+      projects: [local, cloud],
+      settings: defaultGroupingSettings,
+      primaryEnvironmentId,
+      resolveEnvironmentLabel: (id) => (id === remoteEnvironmentId ? "GitHub Codespace" : "Mac"),
+    });
+    expect(groups).toHaveLength(1);
+
+    for (const [preferred, other] of [
+      [local, cloud],
+      [cloud, local],
+    ] as const) {
+      const entries = buildSidebarProjectPickerEntries({
+        groups,
+        preferredProjectRef: { environmentId: preferred.environmentId, projectId: preferred.id },
+        separateEnvironmentIds: new Set([remoteEnvironmentId]),
+      });
+      expect(
+        entries.map(({ targetProject, isPreferred }) => [targetProject.id, isPreferred]),
+      ).toEqual([
+        [preferred.id, true],
+        [other.id, false],
+      ]);
+    }
+  });
+
   it("puts the preferred project before pinned projects", () => {
     const project = (title: string, pinnedAt: string | null = null) =>
       makeProject({

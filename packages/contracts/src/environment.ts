@@ -88,6 +88,7 @@ export type ServerSelfUpdateCapability = typeof ServerSelfUpdateCapability.Type;
 export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** This server can manage GitHub Codespaces independently of their running state. */
   codespaces: Schema.optionalKey(Schema.Boolean),
+  dedicatedCodespaceHost: Schema.optionalKey(Schema.Literal(true)),
   repositoryIdentity: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   connectionProbe: Schema.optionalKey(Schema.Boolean),
   /** A DPoP session from a pairing link renews at /oauth/token; pair with a bearer where absent. */

@@ -66,6 +66,26 @@ describe("moveDraftToProject", () => {
     expect(store.getDraftSessionByProjectRef(addedRef)).toBeNull();
   });
 
+  it("keeps a written draft on its explicitly selected environment", () => {
+    const store = useComposerDraftStore.getState();
+    store.setPrompt(draftId, "Plan the next project");
+    store.setDraftThreadContext(draftId, {
+      environmentSelection: "auto",
+      loadBalancedEnvironmentId: environmentId,
+    });
+    const codespace = { ...added, environmentId: EnvironmentId.make("environment-codespace") };
+
+    expect(moveDraftToProject(draftId, codespace, { environmentSelection: "manual" })).toBe(true);
+
+    expect(store.getDraftSession(draftId)).toMatchObject({
+      projectId: codespace.id,
+      environmentId: codespace.environmentId,
+      environmentSelection: "manual",
+      loadBalancedEnvironmentId: null,
+    });
+    expect(store.getComposerDraft(draftId)?.prompt).toBe("Plan the next project");
+  });
+
   it("applies the destination's workspace default, which a send waits for", async () => {
     const store = useComposerDraftStore.getState();
     store.setPrompt(draftId, "Plan the next project");

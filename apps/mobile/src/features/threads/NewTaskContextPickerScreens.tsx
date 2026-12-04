@@ -201,6 +201,11 @@ export function NewTaskEnvironmentPickerRouteScreen() {
   const codespacesSupported = Boolean(
     project && serverConfigs.get(project.environmentId)?.environment.capabilities.codespaces,
   );
+  const environments = flow.environments.filter(
+    (entry) =>
+      entry.environmentId === flow.selectedEnvironmentId ||
+      !serverConfigs.get(entry.environmentId)?.environment.capabilities.dedicatedCodespaceHost,
+  );
   return (
     <View className="flex-1 bg-sheet" collapsable={false}>
       <AppBar title={gt("Environment")} hideBottomBorder onBack={() => navigation.goBack()} />
@@ -215,11 +220,11 @@ export function NewTaskEnvironmentPickerRouteScreen() {
           showsVerticalScrollIndicator={false}
         >
           <PickerSurface>
-            {flow.environments.map((environment, index) => (
+            {environments.map((environment, index) => (
               <EnvironmentPickerRow
                 key={String(environment.environmentId)}
                 environmentId={environment.environmentId}
-                isLast={index === flow.environments.length - 1}
+                isLast={index === environments.length - 1}
                 disabled={flow.switchingToEnvironmentId !== null}
                 onPress={() => {
                   void Haptics.selectionAsync();
@@ -248,6 +253,9 @@ export function NewTaskEnvironmentPickerRouteScreen() {
                 projectId={project.id}
                 codespaceName={flow.codespaceName}
                 onCodespaceChange={flow.selectCodespace}
+                onProjectHostChange={(environmentId, projectId) => {
+                  if (flow.selectProjectHost(environmentId, projectId)) navigation.goBack();
+                }}
                 allowCreate
               />
             </View>

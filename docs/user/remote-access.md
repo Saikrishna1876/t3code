@@ -50,15 +50,22 @@ In the desktop app, open **Settings → Environments → Add environment → SSH
 
 ## GitHub Codespaces
 
-Choose **Run on**, then **New Codespace** before sending a thread's first
-message. Pick a machine and confirm creation. T3 creates the Codespace from
-GitHub's blank template and prepares the project on it. When it is ready,
-select it in **Run on**. Each new attachment dedicates the Codespace to one
-project. Previously shared computers still open their existing projects.
+### Run a project in a dedicated GitHub Codespace
 
-Open **Settings, Environments, Codespaces** to create a blank computer without
-a project or connect an existing Codespace. In browser VS Code, open
-`/workspaces/{project_name}` to find the project's files.
+1. Sign in under **Settings → Environments → Codespaces**. From the project's composer, choose **Run on → Add GitHub Codespace**. Choose a machine and confirm. GitHub checks out the repository's default branch. Each Codespace belongs to one T3 project.
+2. Choose **Pair with Tailscale**. Authorize the new node on your existing tailnet, then return to T3 and choose **Pair with Tailscale** again. Your device needs to be on the same tailnet with access to the node. MagicDNS and HTTPS certificates must be enabled.
+3. In **Settings → Providers**, choose the **GitHub Codespace** environment and sign in to the providers you want. Set up MCP on that environment using the provider's native authorization or a supported repository-scoped Codespaces secret.
+4. Choose **GitHub Codespace** in the composer, then choose **Current checkout** or **New worktree**. If you have more than one, T3 numbers them. Wait for the thread to appear on the remote environment before closing the laptop.
+
+To pair your phone, open **Settings → Sharing & access**, select the **GitHub Codespace**, and create a pairing link. Scan its QR code from the phone while Tailscale is connected. With the Mac off, the phone connects directly over Tailscale while the Codespace is running. To leave work running, close T3 and keep the Codespace running. To pause compute, finish active turns and choose **Stop** in Codespaces settings. Restart the same Codespace from a reachable T3 controller with GitHub access. GitHub's idle timeout and 12-hour runtime limit still apply. [GitHub Codespace lifecycle](https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle)
+
+Threads and worktrees survive a stop or rebuild under `/workspaces`. A stop interrupts active work. Reconnect to the same thread and check its status before resuming. Deletion or expiry removes the saved data.
+
+T3 loads repository skills and nonsecret tool configuration from the Codespace checkout. Reference API keys by environment variable name and grant access only to the project repository. Provider and MCP OAuth grants follow their native stores. A grant that expires or a credential store outside `/workspaces` can require sign-in again. [Repository-scoped Codespaces secrets](https://docs.github.com/en/codespaces/managing-your-codespaces/managing-your-account-specific-secrets-for-github-codespaces)
+
+### Run project tools on a workspace computer
+
+In **Settings → Environments → Codespaces**, create a blank computer or connect an existing one, then attach your project. Select it under **Cloud computers** in **Run on** before sending the first message. Previously shared computers still open their existing projects. In browser VS Code, find the project's files under `/workspaces/{project_name}`.
 Rename, rebuild, or change a computer's machine size from the same settings
 section. Stop the computer before changing its machine size. Rebuilding can
 remove files outside `/workspaces` and affects every project on the computer.

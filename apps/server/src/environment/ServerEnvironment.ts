@@ -220,7 +220,8 @@ export const make = Effect.gen(function* () {
     orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
     ...(databaseMigration === undefined ? {} : { databaseMigration }),
     capabilities: {
-      codespaces: true,
+      codespaces: !serverConfig.singleProject,
+      ...(serverConfig.singleProject ? { dedicatedCodespaceHost: true as const } : {}),
       repositoryIdentity: true,
       connectionProbe: true,
       attachmentUploads: true,

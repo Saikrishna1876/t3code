@@ -20,7 +20,11 @@ import { seedDraftModelSelection } from "./seedDraftModelSelection";
  * empty draft, which the caller should leave alone and open the project's own draft instead:
  * moving it would replace that draft and strand browser tabs on it.
  */
-export function moveDraftToProject(draftId: DraftId, project: EnvironmentProject): boolean {
+export function moveDraftToProject(
+  draftId: DraftId,
+  project: EnvironmentProject,
+  options?: { readonly environmentSelection?: "manual" },
+): boolean {
   const store = useComposerDraftStore.getState();
   const session = store.getDraftSession(draftId);
   if (
@@ -38,6 +42,9 @@ export function moveDraftToProject(draftId: DraftId, project: EnvironmentProject
     ),
     projectRef,
     draftId,
+    options?.environmentSelection
+      ? { environmentSelection: options.environmentSelection, loadBalancedEnvironmentId: null }
+      : undefined,
   );
   if (session.environmentId !== project.environmentId || session.projectId !== project.id) {
     const current = { envMode: session.envMode, startFromOrigin: session.startFromOrigin };

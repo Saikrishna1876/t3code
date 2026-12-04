@@ -4,6 +4,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   EnvironmentId,
+  ProjectId,
   CodespacesError,
   VcsProcessExitError,
   type Codespace,
@@ -61,6 +62,7 @@ const harness = Effect.gen(function* () {
   const executors: CodespacesWorkspace.WorkspaceExecutor[] = [];
   let activeExecutor = false;
   let registration = () => Effect.void as Effect.Effect<void, CodespacesError>;
+  let projectSshPending = false;
   let launchFailure: "invalid-output" | "ssh" | undefined;
   let thread: { status: string; pendingRuntimeRequest: unknown; activityRunStatus?: string } = {
     status: "idle",
@@ -178,6 +180,16 @@ const harness = Effect.gen(function* () {
             Effect.gen(function* () {
               commands.push(input);
               if (input.stdin !== undefined) expect(activeExecutor).toBe(false);
+              if (input.operation === "Codespaces.projectHost" && projectSshPending) {
+                projectSshPending = false;
+                return {
+                  exitCode: ChildProcessSpawner.ExitCode(1),
+                  stdout: "",
+                  stderr: "tunnel closed: failed to open streaming channel: Connection refused",
+                  stdoutTruncated: false,
+                  stderrTruncated: false,
+                };
+              }
               if (launchFailure === "ssh")
                 return yield* new VcsProcessExitError({
                   operation: input.operation,
@@ -237,6 +249,9 @@ const harness = Effect.gen(function* () {
   return {
     layer,
     commands,
+    delayProjectSsh: () => {
+      projectSshPending = true;
+    },
     executors,
     activeExecutor: () => activeExecutor,
     registration: (value: typeof registration) => {
@@ -271,6 +286,97 @@ const harness = Effect.gen(function* () {
 });
 
 describe("Codespaces SSH host", () => {
+  it.effect("reattaches the saved environment after GitHub starts before SSH is ready", () =>
+    Effect.gen(function* () {
+      const test = yield* harness;
+      const saved = {
+        name: space.name,
+        account: "example",
+        codespaceId: space.id,
+        environmentId,
+        localPort: 0,
+        remotePort: 13774,
+        workspacePath: "",
+        connected: false,
+        hostProjectId: ProjectId.make("project"),
+        hostRepository: "example/fork",
+        hostNumber: 1,
+      };
+      test.delayProjectSsh();
+      test.respond(() => json({ environmentId }));
+      yield* Effect.gen(function* () {
+        const host = yield* CodespacesHost.CodespacesHost;
+        const connecting = yield* host
+          .startProjectHost(saved, configuration)
+          .pipe(Effect.forkChild);
+        yield* TestClock.adjust("5 seconds");
+        expect(yield* Fiber.join(connecting)).toEqual({ ...saved, connected: true });
+        expect(
+          test.commands.filter(({ operation }) => operation === "Codespaces.projectHost"),
+        ).toHaveLength(2);
+        expect(test.forwards()).toBe(0);
+      }).pipe(Effect.provide(test.layer));
+    }),
+  );
+
+  it.effect("accepts only private pairing URLs for a saved, matching T3 host", () =>
+    Effect.gen(function* () {
+      const test = yield* harness;
+      const saved = {
+        name: space.name,
+        account: "example",
+        codespaceId: space.id,
+        environmentId,
+        localPort: 0,
+        remotePort: 13774,
+        workspacePath: "",
+        connected: true,
+        hostProjectId: ProjectId.make("project"),
+        hostRepository: "example/fork",
+        hostNumber: 1,
+      };
+      yield* Effect.gen(function* () {
+        const host = yield* CodespacesHost.CodespacesHost;
+        test.respond(() =>
+          json({
+            status: "tailscale-authorization",
+            authorizationUrl: "https://login.tailscale.com/a/fake-device-code",
+          }),
+        );
+        expect((yield* host.pair(saved, configuration, true)).status).toBe(
+          "tailscale-authorization",
+        );
+        test.respond(() =>
+          json({
+            status: "tailscale-authorization",
+            authorizationUrl: "https://login.tailscale.com@public.example/a/fake-device-code",
+          }),
+        );
+        const invalid = yield* host.pair(saved, configuration, true).pipe(Effect.flip);
+        expect(invalid.message).not.toContain("fake-device-code");
+        const pairing = {
+          status: "ready",
+          environmentId,
+          label: "Codespace",
+          httpBaseUrl: "https://test.tailnet.ts.net",
+          pairingCode: "dummy-pairing-code",
+          workspacePath: "/workspaces/fork",
+        };
+        test.respond(() => json(pairing));
+        expect(yield* host.pair(saved, configuration, true)).toEqual(pairing);
+        test.respond(() => json({ ...pairing, environmentId: "changed-environment" }));
+        expect((yield* host.pair(saved, configuration, true).pipe(Effect.flip)).message).toContain(
+          "different T3 environment",
+        );
+        test.respond(() => "unparseable dummy-pairing-code");
+        expect(
+          (yield* host.pair(saved, configuration, true).pipe(Effect.flip)).message,
+        ).not.toContain("dummy-pairing-code");
+        expect(test.forwards()).toBe(0);
+      }).pipe(Effect.provide(test.layer));
+    }),
+  );
+
   it.effect("failed replacement clears old forwards and executor registration before launch", () =>
     Effect.gen(function* () {
       for (const failure of ["invalid-output", "ssh"] as const) {
@@ -445,6 +551,20 @@ const isLaunch = (input: VcsProcess.VcsProcessInput) =>
   input.stdin?.includes("exec-server") ?? false;
 
 describe("Codespaces worker reattachment", () => {
+  it.effect("refuses to attach a workspace worker to a dedicated project host", () =>
+    Effect.gen(function* () {
+      const test = yield* harness;
+      test.respond((input) => (isAttach(input) ? "project-host" : undefined));
+      yield* Effect.gen(function* () {
+        const host = yield* CodespacesHost.CodespacesHost;
+        const error = yield* Effect.flip(host.connect(space, "example", configuration));
+        expect(error.message).toContain("dedicated T3 project host");
+        expect(test.commands.some(isLaunch)).toBe(false);
+        expect(test.forwards()).toBe(0);
+      }).pipe(Effect.provide(test.layer));
+    }),
+  );
+
   it.effect("reuses a running worker without relaunching it", () =>
     Effect.gen(function* () {
       const test = yield* harness;

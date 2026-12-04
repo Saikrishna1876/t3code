@@ -91,6 +91,7 @@ export const CodespacesRunInput = Schema.Union([
     ...requestFields,
     action: Schema.Literal("create"),
     repository: Schema.optionalKey(CodespaceRepository),
+    projectHost: Schema.optionalKey(Schema.Boolean),
     ref: Schema.optionalKey(TrimmedNonEmptyString),
     machine: TrimmedNonEmptyString,
     displayName: Schema.optionalKey(TrimmedNonEmptyString),
@@ -115,6 +116,7 @@ export const CodespacesRunInput = Schema.Union([
 export type CodespacesRunInput = typeof CodespacesRunInput.Type;
 export const CodespacesOperation = Schema.Struct({
   projectId: Schema.optionalKey(ProjectId),
+  projectHost: Schema.optionalKey(Schema.Boolean),
   clientRequestId: CodespacesRequestId,
   action: Schema.Literals(["create", "start", "connect", "stop", "rebuild", "delete", "update"]),
   name: Schema.NullOr(CodespaceName),
@@ -133,6 +135,10 @@ export const CodespacesManagedEnvironment = Schema.Struct({
   remotePort: Schema.Int,
   workspacePath: Schema.String,
   connected: Schema.Boolean,
+  hostProjectId: Schema.optionalKey(ProjectId),
+  hostRepository: Schema.optionalKey(CodespaceRepository),
+  hostNumber: Schema.optionalKey(Schema.Int),
+  tailnetReady: Schema.optionalKey(Schema.Boolean),
 });
 export type CodespacesManagedEnvironment = typeof CodespacesManagedEnvironment.Type;
 export const CodespacesAuthorization = Schema.Struct({
@@ -159,13 +165,20 @@ export const CodespacesListResult = Schema.Struct({
   codespaces: Schema.Array(Codespace),
 });
 export const CodespacesPairInput = Schema.Struct({ name: CodespaceName, remote: Schema.Boolean });
-export const CodespacesPairResult = Schema.Struct({
-  environmentId: EnvironmentId,
-  label: Schema.String,
-  httpBaseUrl: Schema.String,
-  pairingCode: Schema.String,
-  workspacePath: Schema.String,
-});
+export const CodespacesPairResult = Schema.Union([
+  Schema.Struct({
+    status: Schema.optionalKey(Schema.Literal("ready")),
+    environmentId: EnvironmentId,
+    label: Schema.String,
+    httpBaseUrl: Schema.String,
+    pairingCode: Schema.String,
+    workspacePath: Schema.String,
+  }),
+  Schema.Struct({
+    status: Schema.Literal("tailscale-authorization"),
+    authorizationUrl: Schema.String,
+  }),
+]);
 
 export type CodespacesPairResult = typeof CodespacesPairResult.Type;
 

@@ -398,6 +398,38 @@ describe.each([
 });
 
 describe("useNewThreadHandler", () => {
+  it.each([null, "existing"])(
+    "pins an explicit environment for stored draft %s",
+    async (draftId) => {
+      testState.reset(
+        draftId === null
+          ? null
+          : {
+              draftId,
+              environmentId: "environment-primary",
+              threadId: "old-thread",
+              promotedTo: null,
+            },
+      );
+      const projectRef = { environmentId: "environment-ssh", projectId: "project-remote" } as const;
+
+      const opened = await useNewThreadHandler()(projectRef as never, {
+        environmentSelection: "manual",
+      });
+
+      expect(opened?.draftId).toBe(draftId ?? "draft-delayed");
+      expect(testState.draftStore.setLogicalProjectDraftThreadId).toHaveBeenCalledWith(
+        "remote-project",
+        projectRef,
+        opened?.draftId,
+        expect.objectContaining({
+          environmentSelection: "manual",
+          loadBalancedEnvironmentId: null,
+        }),
+      );
+    },
+  );
+
   it("opens a fresh prompted draft without reusing the project's existing draft", async () => {
     const stored = {
       draftId: "existing",

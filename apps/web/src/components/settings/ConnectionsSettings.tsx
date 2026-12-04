@@ -115,6 +115,7 @@ import { useDesktopUpdateState } from "~/state/desktopUpdate";
 import {
   type EnvironmentPresentation,
   useEnvironment,
+  useEnvironmentHttpBaseUrl,
   useEnvironments,
   usePrimaryEnvironment,
 } from "~/state/environments";
@@ -283,6 +284,7 @@ function ConnectionsSettingsContent({
   });
   const primaryEnvironmentId = primaryEnvironment?.environmentId ?? null;
   const accessEnvironment = useEnvironment(accessEnvironmentId);
+  const accessHttpBaseUrl = useEnvironmentHttpBaseUrl(accessEnvironmentId);
   // Desktop network, Tailscale, and WSL controls change the backend this app spawned.
   const isPrimaryAccess =
     accessEnvironmentId !== null && accessEnvironmentId === primaryEnvironmentId;
@@ -1175,6 +1177,27 @@ function ConnectionsSettingsContent({
   const newestPairingLink = visibleDesktopPairingLinks.find(
     (pairingLink) => pairingLink.id === newestPairingLinkId,
   );
+  const codespacePairingEndpoint: AdvertisedEndpoint | null =
+    accessEnvironment?.serverConfig?.environment.capabilities.dedicatedCodespaceHost &&
+    accessHttpBaseUrl &&
+    /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net\/?$/.test(accessHttpBaseUrl)
+      ? {
+          id: "codespace-tailnet",
+          label: gt("Tailscale HTTPS"),
+          provider: {
+            id: "tailscale",
+            label: "Tailscale",
+            kind: "private-network",
+            isAddon: false,
+          },
+          httpBaseUrl: accessHttpBaseUrl,
+          wsBaseUrl: accessHttpBaseUrl.replace(/^https:/, "wss:"),
+          reachability: "private-network",
+          compatibility: { hostedHttpsApp: "compatible", desktopApp: "compatible" },
+          source: "user",
+          status: "available",
+        }
+      : null;
   const renderPairingClientsList = (
     pairingLinks: typeof visibleDesktopPairingLinks,
     clientSessions: typeof desktopClientSessions,
@@ -1182,7 +1205,9 @@ function ConnectionsSettingsContent({
     <PairingClientsList
       servedByEnvironment={isPrimaryAccess}
       endpointUrl={desktopServerExposureState?.endpointUrl}
-      endpoints={visibleDesktopAdvertisedEndpoints}
+      endpoints={
+        codespacePairingEndpoint ? [codespacePairingEndpoint] : visibleDesktopAdvertisedEndpoints
+      }
       defaultEndpointKey={defaultDesktopAdvertisedEndpointKey}
       isLoading={isLoadingDesktopAccessManagement}
       pairingLinks={pairingLinks}

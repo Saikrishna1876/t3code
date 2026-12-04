@@ -193,7 +193,7 @@ describe("closeNonPrivateNetworkConnections", () => {
 });
 
 describe("headlessServeOutput", () => {
-  const output = (serviceManaged: boolean) =>
+  const output = (serviceManaged: boolean, singleProject?: true) =>
     Effect.gen(function* () {
       let issued = 0;
       const text = yield* headlessServeOutput({ serviceManaged }).pipe(
@@ -213,7 +213,12 @@ describe("headlessServeOutput", () => {
             Layer.mock(HttpServer.HttpServer)({
               address: NetAddress.inetAddressFromIpStringUnsafe("127.0.0.1", 3773),
             }),
-            ServerConfig.layerTest(process.cwd(), { prefix: "t3code-startup-access-test-" }).pipe(
+            ServerConfig.ServerConfig.pipe(
+              Effect.map((config) => ({ ...config, ...(singleProject ? { singleProject } : {}) })),
+              Layer.effect(ServerConfig.ServerConfig),
+              Layer.provide(
+                ServerConfig.layerTest(process.cwd(), { prefix: "t3code-startup-access-test-" }),
+              ),
               Layer.provide(NodeServices.layer),
             ),
           ),
@@ -244,6 +249,15 @@ describe("headlessServeOutput", () => {
           "",
         ].join("\n"),
       );
+    }),
+  );
+
+  it.effect("never issues a startup credential for a detached single-project host", () =>
+    Effect.gen(function* () {
+      const { text, issued } = yield* output(false, true);
+      expect(issued).toBe(0);
+      expect(text).not.toContain("FIXTURECODE1");
+      expect(text).toContain("Run `t3 pair`");
     }),
   );
 });
