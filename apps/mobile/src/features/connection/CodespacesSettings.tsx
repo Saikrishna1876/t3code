@@ -159,29 +159,26 @@ export function CodespacesPickerRows({
     setPending(true);
     setError(null);
     setAuthorization(null);
-    try {
-      const result = await pair({ environmentId, input: { name, remote: true } });
-      if (result._tag === "Failure") {
-        const cause = squashAtomCommandFailure(result);
-        setError(cause instanceof Error ? cause.message : gt("Could not pair this Codespace."));
-      } else if (result.value.status === "tailscale-authorization") {
-        setAuthorization(result.value.authorizationUrl);
-      } else {
-        const registered = await register({
-          host: result.value.httpBaseUrl,
-          pairingCode: result.value.pairingCode,
-          expectedEnvironmentId: result.value.environmentId,
-        });
-        if (registered._tag === "Failure")
-          setError(
-            gt(
-              "Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.",
-            ),
-          );
-      }
-    } finally {
-      setPending(false);
+    const result = await pair({ environmentId, input: { name, remote: true } }).catch(() => null);
+    if (result?._tag !== "Success") {
+      const cause = result && squashAtomCommandFailure(result);
+      setError(cause instanceof Error ? cause.message : gt("Could not pair this Codespace."));
+    } else if (result.value.status === "tailscale-authorization") {
+      setAuthorization(result.value.authorizationUrl);
+    } else {
+      const registered = await register({
+        host: result.value.httpBaseUrl,
+        pairingCode: result.value.pairingCode,
+        expectedEnvironmentId: result.value.environmentId,
+      }).catch(() => null);
+      if (registered?._tag !== "Success")
+        setError(
+          gt(
+            "Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.",
+          ),
+        );
     }
+    setPending(false);
   };
   const loadMachines = async () => {
     setPending(true);

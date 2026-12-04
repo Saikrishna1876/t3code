@@ -11,6 +11,7 @@ import {
   ServerSettingsPatch,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import { Tool, Toolkit } from "effect/ai";
 import * as ServerEnvironment from "../../../environment/ServerEnvironment.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
@@ -82,7 +83,12 @@ const CodespacesRunTool = Tool.make("codespaces_run", {
   ...shared,
   description:
     "Manage Codespaces. Create uses github/codespaces-blank; projectId transfers committed branch to /workspaces without origin/devcontainer. Setup needs memory limits; failure keeps files. Needs full-access + Codespaces agent management. Create/start costs; delete loses unpushed files. Reuse clientRequestId only on retry; await codespaces_status. All turns idle, even with force.",
-  parameters: Schema.Struct({ input: CodespacesRunInput }),
+  parameters: Schema.Struct({
+    input: CodespacesRunInput.mapMembers(([create, ...actions]) => [
+      create.mapFields(Struct.omit(["projectHost"])),
+      ...actions,
+    ]),
+  }),
   success: CodespacesOperation,
 }).annotate(Tool.Destructive, true);
 const CodespacesStatusTool = Tool.make("codespaces_status", {
