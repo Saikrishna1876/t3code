@@ -298,7 +298,8 @@ const issueHeadlessServeAccessInfo = Effect.fn("issueHeadlessServeAccessInfo")(f
 export const headlessServeOutput = Effect.fn("headlessServeOutput")(function* (options: {
   readonly serviceManaged: boolean;
 }) {
-  if (!options.serviceManaged) {
+  const config = yield* ServerConfig.ServerConfig;
+  if (!options.serviceManaged && !config.singleProject) {
     return formatHeadlessServeOutput(yield* issueHeadlessServeAccessInfo());
   }
   return [

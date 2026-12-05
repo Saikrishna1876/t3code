@@ -15,6 +15,8 @@ import {
   codespacesOperationPresentation,
   codespaceStateLabel,
   projectCodespaceNames,
+  projectCodespaceHosts,
+  projectCodespaceLabel,
 } from "@t3tools/client-runtime/codespaces-presentation";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
@@ -34,6 +36,7 @@ import {
 } from "../../state/use-composer-drafts";
 import { uuidv4 } from "../../lib/uuid";
 import { m } from "../../i18n/messages";
+import { connectProjectHost } from "../../connection/onboarding";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { Button } from "../../components/ui/Button";
 
@@ -53,7 +56,7 @@ export function ProjectCodespacesControl({
     ?.serverConfig?.environment.capabilities.codespaces;
   return supported ? (
     <SettingsSection title={gt("Cloud computer")}>
-      <CodespacesPickerRows environmentId={environmentId} projectId={projectId} />
+      <CodespacesPickerRows environmentId={environmentId} projectId={projectId} allowCreate />
       <View className="px-4 pb-4">
         <Button
           fullWidth
@@ -103,14 +106,18 @@ export function CodespacesPickerRows({
   projectId,
   codespaceName,
   onCodespaceChange,
+  onProjectHostChange,
   allowCreate = false,
 }: {
   environmentId: EnvironmentId;
   projectId: ProjectId;
   codespaceName?: string | null;
   onCodespaceChange?: (name: string | null) => void;
+  onProjectHostChange?: (environmentId: EnvironmentId, projectId: ProjectId) => void;
   allowCreate?: boolean;
 }) {
+  const { environments } = useEnvironments();
+  const projects = useProjects();
   const [inspectedName, setInspectedName] = useState<string | null>(null);
   const gt = useGT();
   const messages = useMessages();
@@ -125,6 +132,10 @@ export function CodespacesPickerRows({
   );
   const run = useAtomCommand(codespacesEnvironment.run, { reportFailure: false });
   const bind = useAtomCommand(codespacesEnvironment.bind, { reportFailure: false });
+  const pair = useAtomCommand(codespacesEnvironment.pair, { reportFailure: false });
+  const register = useAtomCommand(connectProjectHost, { reportFailure: false });
+  const canPair = useAtomValue(codespacesEnvironment.pair.permissionAtom(environmentId));
+  const [authorization, setAuthorization] = useState<string | null>(null);
   const loadOptions = useAtomCommand(codespacesEnvironment.options, { reportFailure: false });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -142,10 +153,40 @@ export function CodespacesPickerRows({
       (entry) => available.has(entry.name) || entry.name === name,
     ) ?? [];
   const info = project.data;
+  const dedicated = Boolean(info?.repository);
+  const hosts = projectCodespaceHosts(state.data, projectId, inventory.data?.account);
+  const pairHost = async (name: string) => {
+    setPending(true);
+    setError(null);
+    setAuthorization(null);
+    const result = await pair({ environmentId, input: { name, remote: true } }).catch(() => null);
+    if (result?._tag !== "Success") {
+      const cause = result && squashAtomCommandFailure(result);
+      setError(cause instanceof Error ? cause.message : gt("Could not pair this Codespace."));
+    } else if (result.value.status === "tailscale-authorization") {
+      setAuthorization(result.value.authorizationUrl);
+    } else {
+      const registered = await register({
+        host: result.value.httpBaseUrl,
+        pairingCode: result.value.pairingCode,
+        expectedEnvironmentId: result.value.environmentId,
+      }).catch(() => null);
+      if (registered?._tag !== "Success")
+        setError(
+          gt(
+            "Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.",
+          ),
+        );
+    }
+    setPending(false);
+  };
   const loadMachines = async () => {
     setPending(true);
     setError(null);
-    const result = await loadOptions({ environmentId, input: {} });
+    const result = await loadOptions({
+      environmentId,
+      input: dedicated && info ? { repository: info.repository } : {},
+    });
     setPending(false);
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
@@ -163,10 +204,11 @@ export function CodespacesPickerRows({
       input: {
         action: "create",
         projectId,
+        ...(dedicated ? { projectHost: true } : {}),
         machine,
         clientRequestId: uuidv4(),
         idleTimeoutMinutes: 30,
-        retentionDays: 1,
+        retentionDays: dedicated ? 7 : 1,
       },
     });
     setPending(false);
@@ -257,6 +299,79 @@ export function CodespacesPickerRows({
           onPress={() => void save(info.name, false)}
         />
       ) : null}
+      {hosts.map((host) => {
+        const space = inventory.data?.codespaces.find((entry) => entry.name === host.name);
+        const stopped = space?.state === "Shutdown";
+        const remoteProject = environments.some(
+          (entry) =>
+            entry.environmentId === host.environmentId && entry.connection.phase === "connected",
+        )
+          ? projects.find((entry) => entry.environmentId === host.environmentId)
+          : undefined;
+        return (
+          <View key={host.name} className="flex-row items-center gap-3">
+            <View className="flex-1 gap-1">
+              <Text className="text-sm text-foreground">
+                {projectCodespaceLabel(host, hosts, messages)}
+              </Text>
+              <Text className="text-xs text-foreground-muted">
+                {codespaceStateLabel(space?.state, messages)}
+              </Text>
+            </View>
+            <Button
+              label={
+                remoteProject
+                  ? onProjectHostChange
+                    ? gt("Select Codespace")
+                    : gt("Paired to this device")
+                  : stopped
+                    ? gt("Start Codespace")
+                    : !host.environmentId
+                      ? gt("Retry setup")
+                      : gt("Pair with Tailscale")
+              }
+              disabled={
+                busy ||
+                (remoteProject
+                  ? !onProjectHostChange
+                  : !canManage || (!stopped && host.environmentId !== null && !canPair))
+              }
+              onPress={() => {
+                if (remoteProject)
+                  onProjectHostChange?.(remoteProject.environmentId, remoteProject.id);
+                else if (stopped || !host.environmentId) {
+                  setPending(true);
+                  setError(null);
+                  void run({
+                    environmentId,
+                    input: {
+                      action: stopped ? "start" : "connect",
+                      projectId,
+                      name: host.name,
+                      clientRequestId: uuidv4(),
+                    },
+                  })
+                    .then((result) => {
+                      if (result._tag === "Failure")
+                        setError(gt("Could not start this Codespace."));
+                    })
+                    .finally(() => setPending(false));
+                } else void pairHost(host.name);
+              }}
+            />
+          </View>
+        );
+      })}
+      {authorization ? (
+        <Button
+          label={gt("Authorize in Tailscale, then pair again")}
+          onPress={() =>
+            void Linking.openURL(authorization).catch(() => {
+              setError(gt("Could not open Tailscale authorization."));
+            })
+          }
+        />
+      ) : null}
       {spaces.map((space) => (
         <View key={space.name} className="flex-row items-center gap-3">
           <View className="flex-1 gap-1">
@@ -282,7 +397,7 @@ export function CodespacesPickerRows({
           />
         </View>
       ))}
-      {!spaces.length ? (
+      {!spaces.length && !hosts.length ? (
         <Text className="text-sm text-foreground-muted">
           <T>No computers added yet.</T>
         </Text>
@@ -291,7 +406,7 @@ export function CodespacesPickerRows({
         (machines === null ? (
           <Button
             fullWidth
-            label={gt("New Codespace")}
+            label={dedicated ? gt("Add GitHub Codespace") : gt("New Codespace")}
             disabled={busy || !canManage || !info?.eligible}
             onPress={() => void loadMachines()}
           />
@@ -312,7 +427,11 @@ export function CodespacesPickerRows({
               onPress={() =>
                 Alert.alert(
                   gt("Create Codespace"),
-                  gt("GitHub compute and storage charges may apply."),
+                  dedicated
+                    ? gt(
+                        "Starts from GitHub’s default branch. GitHub compute and storage charges may apply.",
+                      )
+                    : gt("GitHub compute and storage charges may apply."),
                   [
                     { text: gt("Cancel"), style: "cancel" },
                     { text: gt("Create"), onPress: () => void create() },
@@ -597,9 +716,28 @@ function ComputerSettings({
                   <Button
                     label={gt("Stop", { $context: "button, stops a running cloud computer" })}
                     disabled={busy || !canManage}
-                    onPress={() =>
-                      void execute({ action: "stop", name: space.name, clientRequestId: uuidv4() })
-                    }
+                    onPress={() => {
+                      const input = {
+                        action: "stop" as const,
+                        name: space.name,
+                        clientRequestId: uuidv4(),
+                      };
+                      if (!managed.hostProjectId) void execute(input);
+                      else
+                        Alert.alert(
+                          gt("Stop Codespace?"),
+                          gt(
+                            "Finish active turns before stopping. GitHub keeps saved files and threads until the Codespace expires.",
+                          ),
+                          [
+                            { text: gt("Cancel"), style: "cancel" },
+                            {
+                              text: gt("Stop computer"),
+                              onPress: () => void execute({ ...input, force: true }),
+                            },
+                          ],
+                        );
+                    }}
                   />
                 ) : null}
                 <Button
@@ -632,6 +770,7 @@ function ComputerSettings({
                           onPress: () =>
                             void execute({
                               action: "rebuild",
+                              ...(managed?.hostProjectId ? { force: true } : {}),
                               name: space.name,
                               clientRequestId: uuidv4(),
                             }),
@@ -647,11 +786,13 @@ function ComputerSettings({
                   onPress={() =>
                     Alert.alert(
                       m(msg("Delete computer?")),
-                      m(
-                        msg(
-                          "GitHub permanently deletes every project and unpushed change on this computer. Local history remains.",
-                        ),
-                      ),
+                      managed?.hostProjectId
+                        ? gt(
+                            "GitHub permanently deletes this Codespace, including its threads and unpushed changes.",
+                          )
+                        : gt(
+                            "GitHub permanently deletes every project and unpushed change on this computer. Local history remains.",
+                          ),
                       [
                         { text: m(msg("Cancel")), style: "cancel" },
                         {
@@ -660,6 +801,7 @@ function ComputerSettings({
                           onPress: () =>
                             void execute({
                               action: "delete",
+                              ...(managed?.hostProjectId ? { force: true } : {}),
                               name: space.name,
                               clientRequestId: uuidv4(),
                             }),

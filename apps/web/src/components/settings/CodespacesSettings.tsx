@@ -386,13 +386,15 @@ function CodespacesComputerSettings({
                     aria-label={gt("Stop {name}", { name: space.displayName || space.name })}
                     title={gt("Stop computer")}
                     disabled={busy || !canManage}
-                    onClick={() =>
-                      void execute({
-                        action: "stop",
+                    onClick={() => {
+                      const input = {
+                        action: "stop" as const,
                         name: space.name,
                         clientRequestId: randomUUID(),
-                      })
-                    }
+                      };
+                      if (managed.hostProjectId) setConfirmation({ ...input, force: true });
+                      else void execute(input);
+                    }}
                   >
                     <SquareIcon />
                   </Button>
@@ -430,6 +432,7 @@ function CodespacesComputerSettings({
                   onClick={() =>
                     setConfirmation({
                       action: "rebuild",
+                      ...(managed?.hostProjectId ? { force: true } : {}),
                       name: space.name,
                       clientRequestId: randomUUID(),
                     })
@@ -446,6 +449,7 @@ function CodespacesComputerSettings({
                   onClick={() =>
                     setConfirmation({
                       action: "delete",
+                      ...(managed?.hostProjectId ? { force: true } : {}),
                       name: space.name,
                       clientRequestId: randomUUID(),
                     })
@@ -529,20 +533,30 @@ function CodespacesComputerSettings({
                 ? gt("Delete computer?")
                 : confirmation?.action === "rebuild"
                   ? gt("Rebuild computer?")
-                  : gt("Create blank computer?")}
+                  : confirmation?.action === "stop"
+                    ? gt("Stop Codespace?")
+                    : gt("Create blank computer?")}
             </DialogTitle>
             <DialogDescription>
-              {confirmation?.action === "delete"
+              {confirmation?.action === "stop"
                 ? gt(
-                    "GitHub permanently deletes every project and unpushed change on this computer. Local thread history remains.",
+                    "Finish active turns before stopping. GitHub keeps saved files and threads until the Codespace expires.",
                   )
-                : confirmation?.action === "rebuild"
+                : confirmation?.action === "delete" && confirmation.force
                   ? gt(
-                      "Finish or stop active turns first. Rebuilding affects every project on this computer and may reset installed tools. GitHub compute and storage charges may apply.",
+                      "GitHub permanently deletes this Codespace, including its threads and unpushed changes.",
                     )
-                  : gt(
-                      "GitHub compute and storage charges may apply. You can attach a project after creation.",
-                    )}
+                  : confirmation?.action === "delete"
+                    ? gt(
+                        "GitHub permanently deletes every project and unpushed change on this computer. Local thread history remains.",
+                      )
+                    : confirmation?.action === "rebuild"
+                      ? gt(
+                          "Finish or stop active turns first. Rebuilding affects every project on this computer and may reset installed tools. GitHub compute and storage charges may apply.",
+                        )
+                      : gt(
+                          "GitHub compute and storage charges may apply. You can attach a project after creation.",
+                        )}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -567,7 +581,9 @@ function CodespacesComputerSettings({
                 ? gt("Delete computer")
                 : confirmation?.action === "rebuild"
                   ? gt("Rebuild computer")
-                  : gt("Create computer")}
+                  : confirmation?.action === "stop"
+                    ? gt("Stop computer")
+                    : gt("Create computer")}
             </Button>
           </DialogFooter>
         </DialogPopup>

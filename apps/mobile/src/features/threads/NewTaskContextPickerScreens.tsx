@@ -1,5 +1,7 @@
 import { threadWorkspaceRoot } from "@t3tools/contracts";
-import { useServerConfigs } from "../../state/entities";
+import { useProjects, useServerConfigs } from "../../state/entities";
+import { useWorkspaceEnvironments } from "../../state/workspace";
+import { isPickableProjectMember } from "@t3tools/client-runtime/state/project-grouping";
 import { CodespacesPickerRows } from "../connection/CodespacesSettings";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -45,6 +47,7 @@ import type { AppBarSearch } from "../../components/ui/AppBar";
 import { branchBadgeLabel, useNewTaskFlow } from "./new-task-flow-provider";
 import { checkoutNewTaskBranch } from "./checkout-new-task-branch";
 import { filterNewTaskBranches } from "./new-task-context-presentation";
+import { isSameRepository } from "./new-task-project-selection";
 import { useDebouncedValue, usePaginatedBranches } from "../../state/queries";
 import { setPendingConnectionError } from "../../state/use-remote-environment-registry";
 
@@ -197,10 +200,43 @@ export function NewTaskEnvironmentPickerRouteScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const serverConfigs = useServerConfigs();
+  const projects = useProjects();
+  const workspaceEnvironments = useWorkspaceEnvironments();
   const project = flow.selectedProject;
-  const codespacesSupported = Boolean(
-    project && serverConfigs.get(project.environmentId)?.environment.capabilities.codespaces,
-  );
+  const selectedCapabilities =
+    project && serverConfigs.get(project.environmentId)?.environment.capabilities;
+  const environments = flow.environments
+    .map((entry) => {
+      const { environmentId } = entry;
+      if (
+        environmentId === flow.selectedEnvironmentId ||
+        !serverConfigs.get(environmentId)?.environment.capabilities.dedicatedCodespaceHost
+      ) {
+        return { ...entry, dedicatedProjectId: null };
+      }
+      if (
+        !selectedCapabilities?.dedicatedCodespaceHost ||
+        !workspaceEnvironments.some(
+          (environment) =>
+            environment.environmentId === environmentId &&
+            environment.isEnabled &&
+            environment.connectionState === "connected",
+        )
+      ) {
+        return null;
+      }
+      // Use the paired host's own project and check its repository before retargeting.
+      const [target, extra] = projects.filter(
+        (candidate) => candidate.environmentId === environmentId,
+      );
+      return target &&
+        !extra &&
+        isPickableProjectMember(target) &&
+        isSameRepository(target, project)
+        ? { ...entry, dedicatedProjectId: target.id }
+        : null;
+    })
+    .filter((entry) => entry !== null);
   return (
     <View className="flex-1 bg-sheet" collapsable={false}>
       <AppBar title={gt("Environment")} hideBottomBorder onBack={() => navigation.goBack()} />
@@ -215,17 +251,28 @@ export function NewTaskEnvironmentPickerRouteScreen() {
           showsVerticalScrollIndicator={false}
         >
           <PickerSurface>
-            {flow.environments.map((environment, index) => (
+            {environments.map((environment, index) => (
               <EnvironmentPickerRow
                 key={String(environment.environmentId)}
                 environmentId={environment.environmentId}
-                isLast={index === flow.environments.length - 1}
+                isLast={index === environments.length - 1}
                 disabled={flow.switchingToEnvironmentId !== null}
                 onPress={() => {
                   void Haptics.selectionAsync();
                   if (environment.environmentId === flow.selectedEnvironmentId) {
                     flow.selectCodespace(null);
                     navigation.goBack();
+                    return;
+                  }
+                  if (environment.dedicatedProjectId !== null) {
+                    if (
+                      flow.selectProjectHost(
+                        environment.environmentId,
+                        environment.dedicatedProjectId,
+                      )
+                    ) {
+                      navigation.goBack();
+                    }
                     return;
                   }
                   void flow.switchEnvironment(environment.environmentId).then((switched) => {
@@ -240,7 +287,7 @@ export function NewTaskEnvironmentPickerRouteScreen() {
               />
             ))}
           </PickerSurface>
-          {codespacesSupported && project ? (
+          {selectedCapabilities?.codespaces && project ? (
             <View className="pt-5">
               <CodespacesPickerRows
                 key={`${project.environmentId}:${project.id}`}
@@ -248,6 +295,9 @@ export function NewTaskEnvironmentPickerRouteScreen() {
                 projectId={project.id}
                 codespaceName={flow.codespaceName}
                 onCodespaceChange={flow.selectCodespace}
+                onProjectHostChange={(environmentId, projectId) => {
+                  if (flow.selectProjectHost(environmentId, projectId)) navigation.goBack();
+                }}
                 allowCreate
               />
             </View>

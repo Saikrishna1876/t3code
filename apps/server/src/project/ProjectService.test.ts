@@ -107,6 +107,7 @@ const layerTestFor = (
     | ProjectFaviconResolver.ProjectFaviconResolver
     | RepositoryIdentityResolver.RepositoryIdentityResolver
   >,
+  singleProject?: true,
 ) =>
   RuntimeLayer.layerProjectService.pipe(
     Layer.provideMerge(ProjectEnrichmentService.layer),
@@ -114,12 +115,56 @@ const layerTestFor = (
     Layer.provideMerge(projectMetadataLayer),
     Layer.provideMerge(SqlitePersistence.layerMemory),
     Layer.provideMerge(ServerSettings.layerTest()),
-    Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "project-service-test-" })),
+    Layer.provide(
+      ServerConfig.ServerConfig.pipe(
+        Effect.map((config) => ({ ...config, ...(singleProject ? { singleProject } : {}) })),
+        Layer.effect(ServerConfig.ServerConfig),
+        Layer.provide(ServerConfig.layerTest(process.cwd(), { prefix: "project-service-test-" })),
+      ),
+    ),
     Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
     Layer.provideMerge(layerEnrichmentCompletions),
   );
 
 const layerTest = layerTestFor(layerMetadata);
+
+it.effect("limits a single-project host to its original checkout and project", () =>
+  Effect.gen(function* () {
+    const projects = yield* ProjectService.ProjectService;
+    const cwd = yield* HostProcess.WorkingDirectory;
+    const path = yield* Path.Path;
+    const other = path.join(cwd, "unrelated");
+    const input = {
+      commandId: CommandId.make("start-project"),
+      projectId: ProjectId.make("startup-project"),
+      title: "Startup",
+      workspaceRoot: cwd,
+    };
+    const wrongProject = yield* Effect.flip(
+      projects.create({ ...input, workspaceRoot: other, createWorkspaceRootIfMissing: true }),
+    );
+    assert.instanceOf(wrongProject, ProjectService.ProjectInvalidError);
+    const trackedFolder = yield* Effect.flip(
+      projects.create({ ...input, trackedFolders: [{ name: "Unrelated", path: other }] }),
+    );
+    assert.instanceOf(trackedFolder, ProjectService.ProjectInvalidError);
+    const first = yield* projects.bootstrap(input);
+    const second = yield* projects.bootstrap({
+      ...input,
+      projectId: ProjectId.make("retry-project"),
+    });
+    assert.equal(second.project.id, first.project.id);
+    assert.isFalse(second.created);
+    const moved = yield* Effect.flip(
+      projects.update({
+        commandId: CommandId.make("move-project"),
+        projectId: first.project.id,
+        workspaceRoot: other,
+      }),
+    );
+    assert.instanceOf(moved, ProjectService.ProjectInvalidError);
+  }).pipe(Effect.provide(Layer.merge(layerTestFor(layerMetadata, true), NodeServices.layer))),
+);
 
 it.effect("resolves only the requested active project page in creation order", () =>
   Effect.gen(function* () {

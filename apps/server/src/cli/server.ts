@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { Command, GlobalFlag } from "effect/cli";
+import { Command, Flag, GlobalFlag } from "effect/cli";
 import * as CliError from "effect/cli/CliError";
 
 import { awaitServiceLauncherStop } from "../cloud/serviceLauncherClient.ts";
@@ -23,13 +23,21 @@ const runServerCommand = Effect.fnUntraced(function* (
     readonly startupPresentation?: ServerConfig.StartupPresentation;
     readonly forceAutoBootstrapProjectFromCwd?: boolean;
     readonly rejectRunningServer?: boolean;
+    readonly singleProject?: boolean;
   },
 ) {
   // Before config resolution, which claims a port and creates directories.
   const { runServer } = yield* Effect.promise(() => import("../server.ts"));
   const logLevel = yield* GlobalFlag.LogLevel;
   const selectAutomaticPort = yield* AutomaticPort.make.pipe(Effect.provide(ProcessRunner.layer));
-  const config = yield* resolveServerConfig(flags, logLevel, { ...options, selectAutomaticPort });
+  const resolved = yield* resolveServerConfig(flags, logLevel, { ...options, selectAutomaticPort });
+  const config = options?.singleProject
+    ? {
+        ...resolved,
+        cwd: yield* (yield* FileSystem.FileSystem).realPath(resolved.cwd),
+        singleProject: true,
+      }
+    : resolved;
   const run = Effect.raceFirst(
     runServer.pipe(Effect.provideService(ServerConfig.ServerConfig, config)),
     awaitServiceLauncherStop().pipe(Effect.andThen(Effect.interrupt)),
@@ -72,10 +80,18 @@ export const startCommand = Command.make("start", { ...sharedServerCommandFlags 
   Command.withHandler((flags) => runServerCommand(flags, { rejectRunningServer: true })),
 );
 
-// Serve never bootstraps a project, so it does not offer the flag that asks for one.
+// Unrestricted headless servers start without adding the current directory.
 const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCommandFlags;
 
-export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
+export const serveCommand = Command.make("serve", {
+  ...serveCommandFlags,
+  singleProject: Flag.Boolean("single-project").pipe(
+    Flag.withDescription(
+      "Serve only the working directory as a project. Issue pairing links on demand.",
+    ),
+    Flag.withDefault(false),
+  ),
+}).pipe(
   Command.withShortDescription("Run T3 Code in this terminal, with no browser."),
   Command.withDescription(
     "Run T3 Code in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `t3 pair`. To set up access from your other devices, run `t3 up`.",
@@ -85,7 +101,8 @@ export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
       { ...flags, autoBootstrapProjectFromCwd: Option.none() },
       {
         startupPresentation: "headless",
-        forceAutoBootstrapProjectFromCwd: false,
+        forceAutoBootstrapProjectFromCwd: flags.singleProject,
+        singleProject: flags.singleProject,
       },
     ),
   ),

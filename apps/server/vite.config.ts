@@ -1,5 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- build configuration embeds the standalone workspace bundle.
 import * as NodeFS from "node:fs";
+import * as NodeChildProcess from "node:child_process";
 import { buildWorkspaceWorker } from "./scripts/build-workspace-worker.ts";
 import "vite-plus/test/config";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- tsdown needs the asset path when it reads this config.
@@ -103,8 +104,16 @@ export default mergeConfig(
       hooks: {
         "build:prepare": async ({ options }) => {
           await buildWorkspaceWorker();
+          const { stdout } = NodeChildProcess.spawnSync("git", ["rev-parse", "--verify", "HEAD"], {
+            cwd: import.meta.dirname,
+            encoding: "utf-8",
+          });
+          const revision = stdout?.trim() ?? "";
           options.define = {
             ...options.define,
+            __T3CODE_CODESPACE_RUNTIME_REVISION__: JSON.stringify(
+              /^[a-f0-9]{40}$/.test(revision) ? revision : "",
+            ),
             __T3CODE_WORKSPACE_WORKER__: JSON.stringify(
               NodeFS.readFileSync(new URL("dist-workspace/worker.mjs", import.meta.url), "utf8"),
             ),

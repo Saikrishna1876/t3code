@@ -3,11 +3,12 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import {
   CodespacesError,
+  CodespacesPairResult,
+  EnvironmentId,
   CodespacesProjectTransfer,
   type Codespace,
   type CodespacesConfiguration,
   type CodespacesManagedEnvironment,
-  type CodespacesPairResult,
 } from "@t3tools/contracts";
 import * as Net from "@t3tools/shared/Net";
 import * as Hex from "effect/encoding/Hex";
@@ -34,6 +35,7 @@ import * as GitHubCredentials from "@t3tools/source-control-github/server/GitHub
 import * as VcsProcess from "../vcs/VcsProcess.ts";
 import * as ServerConfig from "../config.ts";
 import * as CodespacesWorkspace from "./CodespacesWorkspace.ts";
+import { projectHostScript } from "./projectHostScript.ts";
 import { workspaceWorkerSource } from "./workerSource.ts";
 
 export class CodespacesHost extends Context.Service<
@@ -53,6 +55,10 @@ export class CodespacesHost extends Context.Service<
       configuration: CodespacesConfiguration,
       previous?: CodespacesManagedEnvironment,
     ) => Effect.Effect<CodespacesManagedEnvironment, CodespacesError>;
+    readonly startProjectHost: (
+      environment: CodespacesManagedEnvironment,
+      configuration: CodespacesConfiguration,
+    ) => Effect.Effect<CodespacesManagedEnvironment, CodespacesError>;
     readonly pair: (
       environment: CodespacesManagedEnvironment,
       configuration: CodespacesConfiguration,
@@ -69,6 +75,24 @@ export class CodespacesHost extends Context.Service<
   }
 >()("t3/codespaces/CodespacesHost") {}
 
+declare const __T3CODE_CODESPACE_RUNTIME_REVISION__: string | undefined;
+
+const decodeHostDescriptor = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      environmentId: EnvironmentId,
+    }),
+  ),
+);
+const isCodespacesError = Schema.is(CodespacesError);
+const decodePairResult = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Union([
+      CodespacesPairResult,
+      Schema.Struct({ status: Schema.Literal("tailscale-settings-required") }),
+    ]),
+  ),
+);
 const launchResult = Schema.Struct({
   workerPort: Schema.Int,
   execPort: Schema.Int,
@@ -106,6 +130,7 @@ interface Transport {
   ) => Effect.Effect<ChildProcessSpawner.ChildProcessHandle, CodespacesError>;
 }
 const bootstrapError = (message: string) => new CodespacesError({ code: "bootstrap", message });
+const dedicatedHostError = () => bootstrapError("This Codespace is a dedicated T3 project host.");
 const setupFailed =
   "Codespace worker setup failed. Check its GitHub creation log and SSH server, then reconnect.";
 const keepAlive = ["-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"];
@@ -114,6 +139,7 @@ const forwardArgs = (forwards: ReadonlyArray<Forward>) =>
 const lastLine = (output: string) => output.trim().split(/\r?\n/).at(-1) ?? "";
 // Prints the running worker's launch details only when this exact launcher started both processes.
 const attachScript = `set -u
+[ ! -f /workspaces/.t3-codespace-host/binding ] || { echo project-host; exit 0; }
 state="/workspaces/.t3-executors/$1"
 stale() { echo stale; exit 0; }
 [ "$(cat "$state/fingerprint" 2>/dev/null)" = "$2" ] || stale
@@ -126,8 +152,13 @@ done
 printf '{"launch":%s,"token":"%s"}\\n' "$(cat "$state/launch.json")" "$(cat "$state/token")"
 `;
 const launcherScript = (token: string, worker: string) => `set -eu
+exec 8>>/workspaces/.t3-host-kind.lock
+flock -w 30 8
+[ ! -f /workspaces/.t3-codespace-host/binding ] || { echo project-host; exit 0; }
 state="/workspaces/.t3-executors/$1"
 mkdir -p "$state"
+[ ! -f /workspaces/.t3-codespace-host/binding ] || { echo project-host; exit 0; }
+exec 8>&-
 chmod 700 "$state"
 rm -f "$state/fingerprint" "$state/launch.json"
 workspace=$(realpath /workspaces)
@@ -259,6 +290,7 @@ const make = Effect.gen(function* () {
     command: string,
     args: ReadonlyArray<string>,
     stdin?: string,
+    allowNonZeroExit = false,
   ) {
     return yield* processRunner.run({
       operation,
@@ -266,11 +298,81 @@ const make = Effect.gen(function* () {
       args,
       cwd: config.cwd,
       ...(stdin === undefined ? {} : { stdin }),
+      allowNonZeroExit,
       env: yield* ghEnvironment,
       timeoutMs: 900_000,
       maxOutputBytes: 100_000,
     });
   });
+  const projectHostCall = Effect.fn("CodespacesHost.projectHostCall")(function* (
+    action: "start" | "pair-json",
+    environment: CodespacesManagedEnvironment,
+    configuration: CodespacesConfiguration,
+  ) {
+    if (!environment.hostRepository || !environment.hostNumber) return yield* dedicatedHostError();
+    // SSH concatenates remote arguments into a shell command.
+    const args = [
+      action,
+      environment.name,
+      environment.hostRepository.toLowerCase(),
+      String(environment.hostNumber),
+      configuration.remoteScriptPath,
+      typeof __T3CODE_CODESPACE_RUNTIME_REVISION__ === "string"
+        ? __T3CODE_CODESPACE_RUNTIME_REVISION__
+        : "",
+    ].map((value) => "'" + value.replaceAll("'", "'\\''") + "'");
+    const failureMessage =
+      action === "start"
+        ? "Could not start T3 in the Codespace. Retry with the compatible fork runtime."
+        : "Could not pair privately. Check Tailscale device approval, MagicDNS and HTTPS certificates.";
+    return yield* run(
+      "Codespaces.projectHost",
+      "gh",
+      [
+        "codespace",
+        "ssh",
+        "--codespace",
+        environment.name,
+        "--",
+        "-T",
+        "sh",
+        "-l",
+        "-s",
+        "--",
+        ...args,
+      ],
+      projectHostScript,
+      true,
+    ).pipe(
+      Effect.mapError((cause) =>
+        isCodespacesError(cause) ? cause : bootstrapError(failureMessage),
+      ),
+      Effect.flatMap((output) =>
+        output.exitCode === 0
+          ? Effect.succeed(lastLine(output.stdout))
+          : Effect.fail(
+              /(?:kex_exchange_identification|connection (?:reset|refused|timed out)|tunnel closed|failed to open streaming channel)/i.test(
+                output.stderr,
+              )
+                ? new CodespacesError({ code: "busy", message: "Waiting for Codespace SSH." })
+                : bootstrapError(failureMessage),
+            ),
+      ),
+      Effect.retry({
+        times: action === "start" ? 18 : 0,
+        schedule: Schedule.spaced("5 seconds"),
+        while: (cause) => cause.code === "busy",
+      }),
+    );
+  });
+  const verifyHostId = (environment: CodespacesManagedEnvironment, environmentId: EnvironmentId) =>
+    environment.environmentId === null || environment.environmentId === environmentId
+      ? Effect.void
+      : Effect.fail(
+          bootstrapError(
+            "The Codespace returned a different T3 environment. Check its saved state.",
+          ),
+        );
   const spawnSsh = Effect.fn("CodespacesHost.spawnSsh")(function* (
     command: string,
     args: ReadonlyArray<string>,
@@ -496,11 +598,15 @@ const make = Effect.gen(function* () {
     const scope = yield* Scope.make();
     return yield* Effect.gen(function* () {
       const transport = yield* openTransport(space.name, scope);
-      const attached = reuse
-        ? yield* transport
-            .exec(attachScript, [executorId, fingerprint])
-            .pipe(Effect.flatMap(decodeAttach), Effect.option)
+      const attachOutput = reuse
+        ? yield* transport.exec(attachScript, [executorId, fingerprint]).pipe(Effect.option)
         : Option.none();
+      const output = Option.getOrUndefined(attachOutput);
+      if (output !== undefined && lastLine(output) === "project-host") {
+        return yield* dedicatedHostError();
+      }
+      const attached =
+        output === undefined ? Option.none() : yield* decodeAttach(output).pipe(Effect.option);
       const token = Option.isSome(attached)
         ? attached.value.token
         : (yield* random.uuidV4()) + (yield* random.uuidV4());
@@ -510,13 +616,15 @@ const make = Effect.gen(function* () {
             .exec(launcherScript(token, worker), [executorId, space.repository, fingerprint])
             .pipe(
               Effect.flatMap((line) =>
-                decodeLaunch(line).pipe(
-                  Effect.mapError(() =>
-                    bootstrapError(
-                      "Codespace worker did not report ready. Check its worker log, then reconnect.",
+                lastLine(line) === "project-host"
+                  ? Effect.fail(dedicatedHostError())
+                  : decodeLaunch(line).pipe(
+                      Effect.mapError(() =>
+                        bootstrapError(
+                          "Codespace worker did not report ready. Check its worker log, then reconnect.",
+                        ),
+                      ),
                     ),
-                  ),
-                ),
               ),
             );
       const localPort = yield* net
@@ -774,16 +882,57 @@ const make = Effect.gen(function* () {
           ),
         );
     }, Effect.scoped),
-    pair: Effect.fn("CodespacesHost.pair")(() =>
-      Effect.fail(
-        new CodespacesError({
+    startProjectHost: Effect.fn("CodespacesHost.startProjectHost")(
+      function* (environment, configuration) {
+        const output = yield* projectHostCall("start", environment, configuration);
+        const { environmentId } = yield* decodeHostDescriptor(output).pipe(
+          Effect.mapError(() =>
+            bootstrapError("The Codespace returned an invalid T3 environment."),
+          ),
+        );
+        yield* verifyHostId(environment, environmentId);
+        return { ...environment, environmentId, connected: true };
+      },
+    ),
+    pair: Effect.fn("CodespacesHost.pair")(function* (environment, configuration, remote) {
+      if (!environment.hostProjectId)
+        return yield* new CodespacesError({
           code: "configuration",
           message:
-            "Codespaces now run from a local project. Open that project on this T3 environment; no additional environment pairing is needed.",
-        }),
-      ),
+            "This Codespace runs work for a local project. There is no remote T3 server to pair.",
+        });
+      if (!remote) return yield* bootstrapError("Pair this Codespace over Tailscale.");
+      const output = yield* projectHostCall("pair-json", environment, configuration);
+      const result = yield* decodePairResult(output).pipe(
+        Effect.mapError(() => bootstrapError("The Codespace returned invalid pairing details.")),
+      );
+      if (result.status === "tailscale-settings-required")
+        return yield* new CodespacesError({
+          code: "configuration",
+          message:
+            "Enable MagicDNS and HTTPS Certificates in your Tailscale DNS settings, then pair again.",
+        });
+      if (result.status === "tailscale-authorization") {
+        if (!/^https:\/\/login\.tailscale\.com\/a\/[A-Za-z0-9_-]+$/.test(result.authorizationUrl))
+          return yield* bootstrapError(
+            "The Codespace returned an invalid Tailscale authorization URL.",
+          );
+      } else {
+        if (!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net$/.test(result.httpBaseUrl))
+          return yield* bootstrapError("The Codespace did not return a private Tailscale address.");
+        yield* verifyHostId(environment, result.environmentId);
+      }
+      return result;
+    }),
+    prepareStop: Effect.fn("CodespacesHost.prepareStop")(
+      function* (environment, _configuration, force) {
+        if (environment.hostProjectId && !force)
+          return yield* new CodespacesError({
+            code: "conflict",
+            message: "Close active turns on this Codespace, then confirm the stop or rebuild.",
+          });
+      },
     ),
-    prepareStop: Effect.fn("CodespacesHost.prepareStop")(() => Effect.void),
     rebuild: Effect.fn("CodespacesHost.rebuild")(function* (name) {
       yield* processRunner
         .run({

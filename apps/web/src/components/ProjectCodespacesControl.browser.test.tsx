@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   inventoryState: "Shutdown",
   run: vi.fn(),
   bind: vi.fn(),
+  pair: vi.fn(),
+  register: vi.fn(),
   authorize: vi.fn(),
   options: vi.fn(),
   openThread: vi.fn(),
@@ -34,6 +36,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock(import("~/state/environments"), async (original) => ({
   ...(await original()),
+  useEnvironments: (() => ({ environments: [] })) as never,
   useEnvironment: (() => ({
     serverConfig: { environment: { capabilities: { codespaces: true } } },
   })) as never,
@@ -69,6 +72,7 @@ vi.mock(import("~/state/codespaces"), async () => {
   return {
     codespacesEnvironment: {
       run: command("run"),
+      pair: command("pair"),
       bind: command("bind"),
       authorize: command("authorize"),
       configure: command("configure"),
@@ -79,6 +83,10 @@ vi.mock(import("~/state/codespaces"), async () => {
     } as never,
   };
 });
+vi.mock(import("~/connection/onboarding"), async (original) => ({
+  ...(await original()),
+  connectPairing: { key: "register" } as never,
+}));
 vi.mock(import("~/state/use-atom-command"), () => ({
   useAtomCommand: ((command: { key: keyof typeof state }) => state[command.key]) as never,
 }));
@@ -144,6 +152,8 @@ function setup() {
   for (const command of [
     state.run,
     state.bind,
+    state.pair,
+    state.register,
     state.authorize,
     state.options,
     state.configure,
@@ -265,6 +275,100 @@ it("hides computers attached to other projects from Run on", async () => {
     .element(page.getByRole("menuitem", { name: /Cloud computer/ }))
     .not.toBeInTheDocument();
   await expect.element(page.getByRole("menuitem", { name: "New Codespace" })).toBeEnabled();
+});
+
+it("adds a repo-backed host from the composer", async () => {
+  setup();
+  state.project = { ...state.project!, repository: "example/project" };
+  await using screen = await render(
+    <Menu>
+      <MenuTrigger render={<Button />}>Run on</MenuTrigger>
+      <MenuPopup>
+        <CodespacesMenuItems environmentId={local} projectId={projectId} allowCreate />
+      </MenuPopup>
+    </Menu>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Run on" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Add GitHub Codespace" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "2 cores" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Create Codespace/ }));
+  expect(state.options).toHaveBeenCalledWith({
+    environmentId: local,
+    input: { repository: "example/project" },
+  });
+  expect(state.run).toHaveBeenCalledWith({
+    environmentId: local,
+    input: expect.objectContaining({
+      action: "create",
+      projectId,
+      projectHost: true,
+      machine: "basicLinux32gb",
+    }),
+  });
+  expect(state.bind).not.toHaveBeenCalled();
+});
+
+it("shows numbered hosts for this project and pairs the saved environment directly", async () => {
+  setup();
+  state.inventoryState = "Available";
+  const remote = EnvironmentId.make("codespace-environment");
+  const host = {
+    ...state.snapshot!.environments[0]!,
+    hostProjectId: projectId,
+    hostRepository: "example/project",
+    hostNumber: 1,
+    environmentId: remote,
+  };
+  state.snapshot = {
+    ...state.snapshot!,
+    environments: [
+      host,
+      { ...host, name: "second", hostNumber: 2 },
+      { ...host, name: "other", hostNumber: 3, hostProjectId: ProjectId.make("other-project") },
+    ],
+  };
+  state.pair
+    .mockResolvedValueOnce(
+      AsyncResult.success({
+        status: "tailscale-authorization",
+        authorizationUrl: "https://login.tailscale.com/a/dummy",
+      }),
+    )
+    .mockResolvedValueOnce(
+      AsyncResult.success({
+        status: "ready",
+        environmentId: remote,
+        httpBaseUrl: "https://project.tailnet.ts.net",
+        pairingCode: "dummy-credential",
+      }),
+    );
+  state.register.mockResolvedValue(AsyncResult.success(remote));
+  await using screen = await render(
+    <Menu>
+      <MenuTrigger render={<Button />}>Run on</MenuTrigger>
+      <MenuPopup>
+        <CodespacesMenuItems environmentId={local} projectId={projectId} allowCreate />
+      </MenuPopup>
+    </Menu>,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Run on" }));
+  const first = page.getByRole("menuitem", { name: /GitHub Codespace 1/ });
+  await expect.element(page.getByRole("menuitem", { name: /GitHub Codespace 2/ })).toBeVisible();
+  await expect
+    .element(page.getByRole("menuitem", { name: /GitHub Codespace 3/ }))
+    .not.toBeInTheDocument();
+  await userEvent.click(first);
+  await expect
+    .element(page.getByRole("menuitem", { name: "Authorize in Tailscale, then pair again" }))
+    .toHaveAttribute("href", "https://login.tailscale.com/a/dummy");
+  await userEvent.click(first);
+  expect(state.register).toHaveBeenCalledWith({
+    host: "https://project.tailnet.ts.net",
+    expectedEnvironmentId: remote,
+    pairingCode: "dummy-credential",
+  });
+  expect(state.bind).not.toHaveBeenCalled();
+  expect(document.body.textContent).not.toContain("dummy-credential");
 });
 
 it("offers a reclaimable computer in the picker used by scheduled tasks", async () => {

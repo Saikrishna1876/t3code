@@ -4,6 +4,7 @@ import { T, useGT, useMessages } from "gt-react";
 import { PlusIcon } from "lucide-react";
 import type {
   EnvironmentId,
+  CodespacesManagedEnvironment,
   ProjectId,
   CodespacesRunInput,
   CodespacesProject,
@@ -14,12 +15,15 @@ import {
   codespaceStateLabel,
   codespacesOperationPresentation,
   projectCodespaceNames,
+  projectCodespaceHosts,
+  projectCodespaceLabel,
 } from "@t3tools/client-runtime/codespaces-presentation";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { codespacesEnvironment } from "~/state/codespaces";
 import { useEnvironmentQuery } from "~/state/query";
 import { useAtomCommand } from "~/state/use-atom-command";
-import { useEnvironment } from "~/state/environments";
+import { useEnvironment, useEnvironments } from "~/state/environments";
+import { connectPairing } from "~/connection/onboarding";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useComposerDraftStore } from "~/composerDraftStore";
@@ -36,6 +40,7 @@ function useProjectCodespaces(
   const gt = useGT();
   const messages = useMessages();
   const environment = useEnvironment(environmentId);
+  const { environments } = useEnvironments();
   const supported = environment?.serverConfig?.environment.capabilities.codespaces === true;
   const canManage = useAtomValue(codespacesEnvironment.run.permissionAtom(environmentId));
   const project = useEnvironmentQuery(
@@ -50,6 +55,10 @@ function useProjectCodespaces(
   const run = useAtomCommand(codespacesEnvironment.run, { reportFailure: false });
   const bind = useAtomCommand(codespacesEnvironment.bind, { reportFailure: false });
   const loadOptions = useAtomCommand(codespacesEnvironment.options, { reportFailure: false });
+  const pair = useAtomCommand(codespacesEnvironment.pair, { reportFailure: false });
+  const register = useAtomCommand(connectPairing, { reportFailure: false });
+  const canPair = useAtomValue(codespacesEnvironment.pair.permissionAtom(environmentId));
+  const [authorization, setAuthorization] = useState<{ name: string; url: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const operation = state.data?.operations.findLast(
@@ -63,6 +72,41 @@ function useProjectCodespaces(
     inventory.data?.codespaces.filter(
       (entry) => available.has(entry.name) || entry.name === name,
     ) ?? [];
+  const hosts = projectCodespaceHosts(state.data, projectId, inventory.data?.account);
+  const connectedHosts = new Set(
+    environments
+      .filter(({ connection }) => connection.phase === "connected")
+      .map((entry) => entry.environmentId),
+  );
+  const hostState = (host: CodespacesManagedEnvironment) =>
+    inventory.data?.codespaces.find((entry) => entry.name === host.name)?.state;
+  const isHostConnected = (host: CodespacesManagedEnvironment) =>
+    host.environmentId !== null && connectedHosts.has(host.environmentId);
+  const pairHost = async (name: string) => {
+    setPending(true);
+    setError(null);
+    setAuthorization(null);
+    const result = await pair({ environmentId, input: { name, remote: true } }).catch(() => null);
+    if (result?._tag !== "Success") {
+      const cause = result && squashAtomCommandFailure(result);
+      setError(cause instanceof Error ? cause.message : gt("Could not pair this Codespace."));
+    } else if (result.value.status === "tailscale-authorization") {
+      setAuthorization({ name, url: result.value.authorizationUrl });
+    } else {
+      const registered = await register({
+        host: result.value.httpBaseUrl,
+        pairingCode: result.value.pairingCode,
+        expectedEnvironmentId: result.value.environmentId,
+      }).catch(() => null);
+      if (registered?._tag !== "Success")
+        setError(
+          gt(
+            "Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.",
+          ),
+        );
+    }
+    setPending(false);
+  };
   const execute = async (
     input: CodespacesRunInput | { name: string | null; dismissSetupWarning?: boolean },
   ) => {
@@ -84,10 +128,13 @@ function useProjectCodespaces(
     if ("action" in input) inventory.refresh();
     return result._tag === "Success";
   };
-  const loadMachines = async () => {
+  const loadMachines = async (dedicated: boolean) => {
     setPending(true);
     setError(null);
-    const result = await loadOptions({ environmentId, input: {} });
+    const result = await loadOptions({
+      environmentId,
+      input: dedicated && project.data ? { repository: project.data.repository } : {},
+    });
     setPending(false);
     if (result._tag === "Success") return result.value.machines;
     const cause = squashAtomCommandFailure(result);
@@ -116,6 +163,12 @@ function useProjectCodespaces(
   };
   return {
     project,
+    hosts,
+    hostState,
+    isHostConnected,
+    pairHost,
+    canPair,
+    authorization,
     spaces,
     supported,
     canManage,
@@ -150,9 +203,54 @@ export function CodespacesMenuItems({
   const [machines, setMachines] = useState<CodespacesOptions["machines"] | null>(null);
   const [machine, setMachine] = useState<CodespacesOptions["machines"][number] | null>(null);
   if (!model.supported) return null;
-  const canCreate = !locked && !model.busy && model.canManage && model.project.data?.eligible;
+  const repo = model.project.data;
+  const dedicated = Boolean(repo?.repository);
+  const canCreate = !locked && !model.busy && model.canManage && repo?.eligible;
+  const setupHosts = allowCreate ? model.hosts.filter((host) => !model.isHostConnected(host)) : [];
   return (
     <MenuGroup>
+      {setupHosts.map((host) => {
+        const stopped = model.hostState(host) === "Shutdown";
+        return (
+          <MenuItem
+            key={host.name}
+            closeOnClick={false}
+            disabled={
+              locked ||
+              model.busy ||
+              !model.canManage ||
+              (!stopped && host.environmentId !== null && !model.canPair)
+            }
+            onClick={() =>
+              void (stopped || !host.environmentId
+                ? model.execute({
+                    action: stopped ? "start" : "connect",
+                    clientRequestId: randomUUID(),
+                    projectId,
+                    name: host.name,
+                  })
+                : model.pairHost(host.name))
+            }
+          >
+            <span className="flex-1">{projectCodespaceLabel(host, model.hosts, messages)}</span>
+            <span className="text-xs text-muted-foreground">
+              {stopped
+                ? gt("Start Codespace")
+                : !host.environmentId
+                  ? gt("Retry setup")
+                  : gt("Pair with Tailscale")}
+            </span>
+          </MenuItem>
+        );
+      })}
+      {model.authorization ? (
+        <MenuItem
+          closeOnClick={false}
+          render={<a href={model.authorization.url} target="_blank" rel="noreferrer noopener" />}
+        >
+          <T>Authorize in Tailscale, then pair again</T>
+        </MenuItem>
+      ) : null}
       <MenuGroupLabel>
         <T>Cloud computers</T>
       </MenuGroupLabel>
@@ -179,17 +277,21 @@ export function CodespacesMenuItems({
         <MenuItem
           closeOnClick={false}
           disabled={!canCreate}
-          onClick={() => void model.loadMachines().then(setMachines)}
+          onClick={() => void model.loadMachines(dedicated).then(setMachines)}
         >
           <PlusIcon className="size-3" />
-          <T>New Codespace</T>
+          {dedicated ? gt("Add GitHub Codespace") : gt("New Codespace")}
         </MenuItem>
       ) : (
         <>
           {machine ? (
             <>
               <p className="max-w-64 px-2 py-1 text-xs text-muted-foreground">
-                <T>GitHub compute and storage charges may apply.</T>
+                {dedicated
+                  ? gt(
+                      "Starts from GitHub’s default branch. GitHub compute and storage charges may apply.",
+                    )
+                  : gt("GitHub compute and storage charges may apply.")}
               </p>
               <MenuItem
                 closeOnClick={false}
@@ -199,9 +301,10 @@ export function CodespacesMenuItems({
                     action: "create",
                     clientRequestId: randomUUID(),
                     projectId,
+                    ...(dedicated ? { projectHost: true } : {}),
                     machine: machine.name,
                     idleTimeoutMinutes: 30,
-                    retentionDays: 1,
+                    retentionDays: dedicated ? 7 : 1,
                   });
                   if (accepted) {
                     setMachine(null);
@@ -277,13 +380,16 @@ export function ProjectCodespacesControl({
   const [name, setName] = useState<string | null>(null);
   const model = useProjectCodespaces(environmentId, projectId, name, setName);
   const info = model.project.data;
+  const [machines, setMachines] = useState<CodespacesOptions["machines"] | null>(null);
+  const [machine, setMachine] = useState<string>("");
+  const [confirming, setConfirming] = useState(false);
   if (!model.supported) return null;
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         <T>
-          Create a Codespace from Run on or add a computer in Settings, Environments, Codespaces.
-          Your provider login and history stay on this T3 host.
+          A GitHub Codespace runs this project and keeps its threads online while your Mac is off.
+          Pair it over Tailscale, then sign in to providers on that environment.
         </T>
       </p>
       {model.error ? (
@@ -319,6 +425,139 @@ export function ProjectCodespacesControl({
           <T>Show setup warnings</T>
         </Button>
       ) : null}
+      {model.hosts.map((host) => {
+        const stopped = model.hostState(host) === "Shutdown";
+        const connected = model.isHostConnected(host);
+        return (
+          <div key={host.name} className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">
+                {projectCodespaceLabel(host, model.hosts, messages)}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {host.hostRepository} · {codespaceStateLabel(model.hostState(host), messages)}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={
+                model.busy ||
+                !model.canManage ||
+                connected ||
+                (!stopped && host.environmentId !== null && !model.canPair)
+              }
+              onClick={() =>
+                void (stopped || !host.environmentId
+                  ? model.execute({
+                      action: stopped ? "start" : "connect",
+                      clientRequestId: randomUUID(),
+                      projectId,
+                      name: host.name,
+                    })
+                  : model.pairHost(host.name))
+              }
+            >
+              {connected
+                ? gt("Paired to this device")
+                : stopped
+                  ? gt("Start Codespace")
+                  : !host.environmentId
+                    ? gt("Retry setup")
+                    : gt("Pair with Tailscale")}
+            </Button>
+          </div>
+        );
+      })}
+      {model.authorization ? (
+        <Button
+          size="sm"
+          variant="outline"
+          render={<a href={model.authorization.url} target="_blank" rel="noreferrer noopener" />}
+        >
+          <T>Authorize in Tailscale, then pair again</T>
+        </Button>
+      ) : null}
+      {info?.repository ? (
+        machines === null ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={model.busy || !model.canManage}
+            onClick={() =>
+              void model.loadMachines(true).then((options) => {
+                setMachines(options);
+                setMachine(options?.[0]?.name ?? "");
+              })
+            }
+          >
+            <T>Add GitHub Codespace</T>
+          </Button>
+        ) : (
+          <div className="space-y-2">
+            <select
+              aria-label={gt("Codespace machine")}
+              value={machine}
+              onChange={(event) => {
+                setMachine(event.target.value);
+                setConfirming(false);
+              }}
+            >
+              {machines.map((row) => (
+                <option key={row.name} value={row.name}>
+                  {row.displayName}
+                </option>
+              ))}
+            </select>
+            {machines.length === 0 ? (
+              <p>
+                <T>No machines available</T>
+              </p>
+            ) : null}
+            {confirming ? (
+              <p className="text-sm text-muted-foreground">
+                <T>GitHub compute and storage charges may apply.</T>
+              </p>
+            ) : null}
+            <Button
+              size="sm"
+              disabled={!machine || model.busy}
+              onClick={async () => {
+                if (!confirming) {
+                  setConfirming(true);
+                  return;
+                }
+                if (
+                  await model.execute({
+                    action: "create",
+                    projectHost: true,
+                    projectId,
+                    clientRequestId: randomUUID(),
+                    machine,
+                    idleTimeoutMinutes: 30,
+                    retentionDays: 7,
+                  })
+                ) {
+                  setMachines(null);
+                  setConfirming(false);
+                }
+              }}
+            >
+              <T>Create Codespace</T>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setMachines(null);
+                setConfirming(false);
+              }}
+            >
+              <T>Cancel</T>
+            </Button>
+          </div>
+        )
+      ) : null}
       {model.spaces.map((space) => (
         <div key={space.name} className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -345,7 +584,7 @@ export function ProjectCodespacesControl({
           </Button>
         </div>
       ))}
-      {!model.spaces.length ? (
+      {!model.spaces.length && !model.hosts.length ? (
         <p className="text-sm text-muted-foreground">
           <T>No computers added yet.</T>
         </p>

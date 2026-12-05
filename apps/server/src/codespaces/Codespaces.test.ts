@@ -1,6 +1,7 @@
 import { codespaceWorkspaceRoot } from "@t3tools/contracts";
 import { makeWorkspaceReservations } from "./WorkspaceReservations.ts";
 import { describe, expect, it } from "@effect/vitest";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   CodespacesError,
   type CodespacesConfiguration,
@@ -21,6 +22,7 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerConfig from "../config.ts";
 import * as GitHubRest from "@t3tools/source-control-github/server/GitHubRest";
 import * as GitHubRequestPolicy from "@t3tools/source-control-github/server/GitHubRequestPolicy";
 import * as GitHubCredentials from "@t3tools/source-control-github/server/GitHubCredentials";
@@ -83,6 +85,7 @@ const create: CodespacesRunInput = {
 
 function harness(
   overrides: {
+    singleProject?: boolean;
     rest?: GitHubRest.GitHubRest["Service"]["rest"];
     connect?: CodespacesHost.CodespacesHost["Service"]["connect"];
     prepareProject?: CodespacesHost.CodespacesHost["Service"]["prepareProject"];
@@ -175,7 +178,7 @@ function harness(
           ? { login: account }
           : input.path.startsWith("user/codespaces?")
             ? { codespaces: [raw(1, state)] }
-            : input.path === "repos/github/codespaces-blank"
+            : ["repos/github/codespaces-blank", "repos/example/fork"].includes(input.path)
               ? { id: 42 }
               : raw(1, state);
       return { status: 200, headers: {}, body: json(body), truncated: false, invalidUtf8: false };
@@ -183,6 +186,14 @@ function harness(
   const layer = Codespaces.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
+        ServerConfig.ServerConfig.pipe(
+          Effect.map((config) => ({ ...config, singleProject: overrides.singleProject ?? false })),
+          Layer.effect(ServerConfig.ServerConfig),
+          Layer.provide(
+            ServerConfig.layerTest("/workspace/fork", { prefix: "codespaces-controller-test-" }),
+          ),
+          Layer.provide(NodeServices.layer),
+        ),
         Layer.mock(ChildProcessSpawner.ChildProcessSpawner)({}),
         Layer.succeed(
           FileSystem.FileSystem,
@@ -354,6 +365,12 @@ function harness(
             Effect.sync(() => {
               rebuilds++;
             }),
+          startProjectHost: (environment) =>
+            Effect.succeed({
+              ...environment,
+              environmentId: managed.environmentId,
+              connected: true,
+            }),
           pair: () =>
             Effect.succeed({
               environmentId: managed.environmentId,
@@ -391,6 +408,17 @@ function harness(
     },
   };
 }
+
+it.effect("keeps workspace-only operations unavailable on a dedicated project host", () => {
+  const test = harness({ singleProject: true });
+  return Effect.gen(function* () {
+    const service = yield* Codespaces.Codespaces;
+    const failure = yield* Effect.flip(service.run(create));
+    expect(failure.message).toContain("runs its own checkout");
+    expect(test.requests).toEqual([]);
+  }).pipe(Effect.provide(test.layer));
+});
+
 const completed = (service: Codespaces.Codespaces["Service"], id: string) =>
   service.changes.pipe(
     Stream.map((snapshot) =>
@@ -405,6 +433,50 @@ const completed = (service: Codespaces.Codespaces["Service"], id: string) =>
   );
 
 describe("Codespaces controller", () => {
+  it.effect("creates and reuses a repository-backed host only for the saved project", () => {
+    const test = harness({ bindings: [] });
+    return Effect.gen(function* () {
+      const service = yield* Codespaces.Codespaces;
+      const request = { ...create, projectHost: true };
+      yield* service.run(request);
+      expect((yield* completed(service, request.clientRequestId)).status).toBe("succeeded");
+      expect(
+        test.requests.find(({ method, path }) => method === "POST" && path === "user/codespaces")
+          ?.body,
+      ).toMatchObject({ repository_id: 42, ref: "main", multi_repo_permissions_opt_out: true });
+      expect(test.requests.some(({ path }) => path === "repos/github/codespaces-blank")).toBe(
+        false,
+      );
+      const saved = (yield* service.snapshot).environments[0];
+      expect(saved).toMatchObject({
+        hostProjectId: testProjectId,
+        hostRepository: "example/fork",
+        hostNumber: 1,
+        environmentId: managed.environmentId,
+        connected: true,
+      });
+      expect((yield* service.snapshot).projectBindings).toEqual([]);
+      const wrongProject = ProjectId.make("other-project");
+      const connect = {
+        action: "connect" as const,
+        name: managed.name,
+        clientRequestId: "host-connect-1",
+      };
+      expect(
+        (yield* service.run({ ...connect, projectId: wrongProject }).pipe(Effect.flip)).code,
+      ).toBe("conflict");
+      expect(
+        (yield* service.bind({ projectId: wrongProject, name: managed.name }).pipe(Effect.flip))
+          .code,
+      ).toBe("conflict");
+      yield* service.run({ ...connect, projectId: testProjectId });
+      expect((yield* completed(service, connect.clientRequestId)).status).toBe("succeeded");
+      expect((yield* service.snapshot).environments[0]).toEqual(saved);
+      expect(test.connects()).toBe(0);
+      expect(test.prepares()).toBe(0);
+    }).pipe(Effect.provide(test.layer));
+  });
+
   it.effect.each([
     ["connect", false, false],
     ["bind", false, false],
@@ -718,7 +790,7 @@ describe("Codespaces controller", () => {
             body: json(
               input.path === "user"
                 ? { login: "example" }
-                : input.path === "repos/github/codespaces-blank"
+                : ["repos/github/codespaces-blank", "repos/example/fork"].includes(input.path)
                   ? { id: 42 }
                   : raw(),
             ),

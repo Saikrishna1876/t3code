@@ -7,6 +7,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
   ProjectId,
+  ProviderInstanceId,
   type VcsListRefsResult,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
@@ -14,7 +15,7 @@ import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
 import * as Stream from "effect/Stream";
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
-import { act, useEffect, useLayoutEffect } from "react";
+import { act, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vite-plus/test";
 import type { ComposerDraft } from "../../state/use-composer-drafts";
@@ -34,6 +35,11 @@ const mocks = vi.hoisted(() => ({
   writeSettings: vi.fn(),
   writeText: vi.fn(),
   serverConfig: vi.fn(),
+  serverConfigs: vi.fn(),
+  savedConnections: vi.fn(),
+  workspaceEnvironments: vi.fn(),
+  goBack: vi.fn(),
+  codespacesPicker: vi.fn(() => null),
   openScratch: vi.fn(),
   prepareTriage: vi.fn(),
 }));
@@ -47,8 +53,8 @@ vi.mock("../../state/atom-registry", () => ({
 vi.mock("../../state/entities", () => ({
   useProjects: mocks.projects,
   useThreadShells: () => [],
-  useEnvironmentServerConfig: () => mocks.serverConfig() ?? null,
-  useServerConfigs: () => new Map(),
+  useEnvironmentServerConfig: (id: EnvironmentId | null) => mocks.serverConfig(id) ?? null,
+  useServerConfigs: mocks.serverConfigs,
 }));
 vi.mock("../../state/codespaces", () => ({ codespacesEnvironment: { project: vi.fn() } }));
 vi.mock("../../state/vcs", () => ({
@@ -60,6 +66,7 @@ vi.mock("../../state/projects", () => ({
 }));
 vi.mock("../../state/session", () => ({
   environmentSession: { sessionStateAtom: mocks.session },
+  useEnvironmentScope: () => true,
 }));
 vi.mock("../../state/presentation", () => ({
   useEnvironmentPresentation: mocks.presentation,
@@ -75,8 +82,9 @@ vi.mock("../../components/ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("../../state/use-atom-command", () => ({ useAtomCommand: () => mocks.openScratch }));
 vi.mock("../triage/usePrepareTriage", () => ({ usePrepareTriage: () => mocks.prepareTriage }));
 vi.mock("../../state/use-remote-environment-registry", () => ({
-  useSavedRemoteConnections: () => ({ savedConnectionsById: {} }),
-  useRemoteConnectionStatus: () => ({ connectedEnvironments: [] }),
+  useSavedRemoteConnections: () => ({ savedConnectionsById: mocks.savedConnections() }),
+  useRemoteConnectionStatus: () => ({ connectedEnvironments: mocks.workspaceEnvironments() }),
+  useRemoteConnections: () => ({ onReconnectEnvironment: vi.fn() }),
   setPendingConnectionError: vi.fn(),
 }));
 vi.mock("../../state/use-model-option-memory", () => ({
@@ -108,10 +116,63 @@ vi.mock("../../state/peerLinks", () => ({ useLinkedEnvironments: () => new Map()
 vi.mock("../../state/project-has-threads", () => ({ useProjectHasThreads: () => false }));
 vi.mock("../../state/workspace", () => ({
   useConnectionsReady: () => true,
-  useWorkspaceEnvironments: () => [],
+  useWorkspaceEnvironments: mocks.workspaceEnvironments,
 }));
 vi.mock("../../state/shell", () => ({ useEnvironmentShellReadiness: () => ({}) }));
 vi.mock("../../lib/clock", () => ({ useNowMinuteMs: () => 0 }));
+
+vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
+  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  Pressable: (props: {
+    accessibilityRole: string;
+    accessibilityLabel: string;
+    disabled?: boolean;
+    onPress: () => void;
+    children?: ReactNode;
+  }) => (
+    <button
+      role={props.accessibilityRole}
+      aria-label={props.accessibilityLabel}
+      disabled={props.disabled}
+      onClick={props.onPress}
+    >
+      {props.children}
+    </button>
+  ),
+}));
+vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({ goBack: mocks.goBack }) }));
+vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
+vi.mock("expo-haptics", () => ({ selectionAsync: vi.fn() }));
+vi.mock("@legendapp/list/react-native", () => ({ LegendList: () => null }));
+vi.mock("../../native/NativeScrollViewMarker", () => ({ NativeScrollView: () => null }));
+vi.mock("../../components/ui/AppBar", () => ({ AppBar: () => null }));
+vi.mock("../../components/ui/AppActivityIndicator", () => ({ AppActivityIndicator: () => null }));
+vi.mock("../../components/ui/AppSymbol", () => ({ SymbolView: () => null }));
+vi.mock("../../components/ui/Button", () => ({ Button: () => null }));
+vi.mock("../../components/ui/SelectionRow", () => ({ SelectionRow: () => null }));
+vi.mock("../../components/ui/ThemedSwitch", () => ({ ThemedSwitch: () => null }));
+vi.mock("../../components/ui/useBarInset", () => ({ useSearchToolbarInset: () => 0 }));
+vi.mock("../../components/ui/ScreenContent", () => ({
+  ScreenContent: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}));
+vi.mock("../../components/ui/AppText", () => ({
+  AppText: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+}));
+vi.mock("../../components/EnvironmentMachineSymbol", () => ({
+  EnvironmentMachineSymbol: () => null,
+}));
+vi.mock("../connection/CodespacesSettings", () => ({
+  CodespacesPickerRows: mocks.codespacesPicker,
+}));
+vi.mock("../connection/ConnectionStatusDot", () => ({ ConnectionStatusDot: () => null }));
+vi.mock("../connection/ConnectionDiagnosisDetails", () => ({
+  ConnectionDiagnosisDetails: () => null,
+  useConnectionDiagnosis: () => ({ diagnosis: null, state: {} }),
+}));
+
+import { NewTaskEnvironmentPickerRouteScreen } from "./NewTaskContextPickerScreens";
 
 import { NewTaskFlowProvider, useNewTaskFlow } from "./new-task-flow-provider";
 
@@ -130,14 +191,17 @@ function project(environment: string, id: string): EnvironmentProject {
   };
 }
 
-function setup() {
+function setup(projects = [project("one", "a"), project("one", "b"), project("two", "b")]) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   vi.clearAllMocks();
   const registry = AtomRegistry.make();
   mocks.registry.mockReturnValue(registry);
-  const projects = [project("one", "a"), project("one", "b"), project("two", "b")];
   mocks.projects.mockReturnValue(projects);
+  mocks.serverConfig.mockReset();
+  mocks.serverConfigs.mockReturnValue(new Map());
+  mocks.savedConnections.mockReturnValue({});
+  mocks.workspaceEnvironments.mockReturnValue([]);
   mocks.presentation.mockReturnValue({
     isReady: true,
     presentation: { connection: { phase: "connected", error: null } },
@@ -226,7 +290,8 @@ function setup() {
     }, []);
     return null;
   }
-  const root = createRoot(document.createElement("div"));
+  const container = document.createElement("div");
+  const root = createRoot(container);
   return {
     projects,
     events,
@@ -251,12 +316,18 @@ function setup() {
     get current() {
       return current;
     },
-    async render(active: boolean, pickOnMount?: EnvironmentProject) {
+    environmentRow(label: string) {
+      return [...container.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((row) =>
+        row.getAttribute("aria-label")?.startsWith(`${label}, `),
+      );
+    },
+    async render(active: boolean, pickOnMount?: EnvironmentProject, openPicker = false) {
       await act(async () =>
         root.render(
           <RegistryContext.Provider value={registry}>
             <NewTaskFlowProvider active={active} flowKey="test-flow">
               <Probe pickOnMount={pickOnMount} />
+              {openPicker && <NewTaskEnvironmentPickerRouteScreen />}
             </NewTaskFlowProvider>
           </RegistryContext.Provider>,
         ),
@@ -288,6 +359,133 @@ it("keeps the draft on a project the screen picks as it mounts", async () => {
     environmentId: "two",
     projectId: "b",
   });
+});
+
+it("switches paired Codespaces and submits to each host's project with the Mac offline", async () => {
+  const inRepository = (host: string, id: string, repository: string | null = "shared") => ({
+    ...project(host, id),
+    title: "shared",
+    workspaceRoot: `/${host}/shared`,
+    repositoryIdentity:
+      repository === null
+        ? null
+        : {
+            canonicalKey: `github.com/example/${repository}`,
+            locator: {
+              source: "git-remote" as const,
+              remoteName: "origin",
+              remoteUrl: `https://github.com/example/${repository}.git`,
+            },
+          },
+  });
+  const mac = inRepository("mac", "local-project");
+  const first = inRepository("host-a", "project-a");
+  const second = inRepository("host-b", "project-b");
+  const unrelated = inRepository("unrelated", "project-u", "other");
+  const unknown = inRepository("unknown", "project-n", null);
+  const offline = inRepository("offline", "project-o");
+  const ordinary = inRepository("ordinary", "ordinary-project");
+  const entries = [
+    { project: mac, label: "Mac", connected: false, dedicated: false },
+    { project: first, label: "Codespace A", connected: true, dedicated: true },
+    { project: second, label: "Codespace B", connected: true, dedicated: true },
+    { project: unrelated, label: "Unrelated Codespace", connected: true, dedicated: true },
+    { project: unknown, label: "Unknown Codespace", connected: true, dedicated: true },
+    { project: offline, label: "Offline Codespace", connected: false, dedicated: true },
+    { project: ordinary, label: "Ordinary server", connected: true, dedicated: false },
+  ];
+  using screen = setup(entries.map((entry) => entry.project));
+  const environments = entries.map(({ project, label, connected }) => ({
+    environmentId: project.environmentId,
+    environmentLabel: label,
+    connectionState: connected ? "connected" : "offline",
+    isEnabled: true,
+  }));
+  mocks.savedConnections.mockReturnValue(
+    Object.fromEntries(environments.map((environment) => [environment.environmentId, environment])),
+  );
+  mocks.workspaceEnvironments.mockReturnValue(environments);
+  mocks.presentation.mockImplementation((id: EnvironmentId) => ({
+    isReady: true,
+    presentation: {
+      connection: {
+        phase: environments.find((environment) => environment.environmentId === id)
+          ?.connectionState,
+        error: null,
+      },
+    },
+  }));
+  const provider = ProviderInstanceId.make("codex");
+  const configs = new Map(
+    entries.map(({ project, dedicated }) => [
+      project.environmentId,
+      {
+        environment: {
+          platform: { machine: "server" },
+          capabilities: {
+            codespaces: project === mac,
+            ...(dedicated ? { dedicatedCodespaceHost: true } : {}),
+          },
+        },
+        settings: DEFAULT_SERVER_SETTINGS,
+        providers: [
+          {
+            instanceId: provider,
+            driver: "codex",
+            displayName: "Fixture provider",
+            installed: true,
+            enabled: true,
+            auth: { status: "authenticated" },
+            models: [
+              { slug: "fixture-model", name: "Fixture model", isCustom: false, capabilities: null },
+            ],
+          },
+        ],
+      },
+    ]),
+  );
+  mocks.serverConfigs.mockReturnValue(configs);
+  mocks.serverConfig.mockImplementation((id: EnvironmentId) => configs.get(id));
+  await screen.render(true, first);
+  await screen.render(true, undefined, true);
+  act(() => screen.current.setPrompt("Run on the selected host"));
+  const draftKey = screen.current.draftKey;
+  const assertDestination = (selected: EnvironmentProject) => {
+    expect(screen.current.selectedProject).toBe(selected);
+    expect(screen.snapshot(draftKey).project).toEqual({
+      environmentId: selected.environmentId,
+      projectId: selected.id,
+    });
+    expect(
+      screen.current.buildPendingTaskMessage({
+        threadId: "fixture-thread",
+        commandId: "fixture-command",
+        messageId: "fixture-message",
+        createdAt: "2026-10-26T00:00:00Z",
+      }),
+    ).toMatchObject({
+      environmentId: selected.environmentId,
+      creation: { projectId: selected.id, projectCwd: selected.workspaceRoot, codespaceName: null },
+    });
+  };
+  assertDestination(first);
+  expect(mocks.codespacesPicker).not.toHaveBeenCalled();
+  expect(screen.environmentRow("Mac")?.getAttribute("aria-label")).toBe("Mac, Offline");
+  for (const label of ["Unrelated Codespace", "Unknown Codespace", "Offline Codespace"]) {
+    expect(screen.environmentRow(label)).toBeUndefined();
+  }
+  for (const [label, target] of [
+    ["Codespace B", second],
+    ["Codespace A", first],
+    ["Ordinary server", ordinary],
+  ] as const) {
+    const row = screen.environmentRow(label);
+    expect(row).toBeDefined();
+    await act(async () => row!.click());
+    await screen.render(true);
+    assertDestination(target);
+    await screen.render(true, undefined, true);
+  }
 });
 
 it("owns a status stream only while the draft is active, retaining draft choices on reopen", async () => {

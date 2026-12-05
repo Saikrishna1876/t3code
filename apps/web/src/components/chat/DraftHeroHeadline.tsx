@@ -50,6 +50,7 @@ const ADD_PROJECT_VALUE = "add-project";
 interface PickerItem {
   readonly value: string;
   readonly label: string;
+  readonly machineLabel?: string;
 }
 
 interface DraftHeroHeadlineProps {
@@ -85,6 +86,11 @@ export function DraftHeroHeadline({
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
   const projectGroups = useSortedProjectGroups(environmentLabelById);
+  const dedicatedEnvironmentIds = new Set(
+    environments
+      .filter(({ serverConfig }) => serverConfig?.environment.capabilities.dedicatedCodespaceHost)
+      .map(({ environmentId }) => environmentId),
+  );
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const environmentMachineById = new Map(
     environments.map(
@@ -98,26 +104,32 @@ export function DraftHeroHeadline({
   const projectPickerEntries = buildSidebarProjectPickerEntries({
     groups: pickableProjectGroups(projectGroups),
     preferredProjectRef: activeProjectRef,
+    separateEnvironmentIds: dedicatedEnvironmentIds,
   });
   const projectEntryByKey = new Map(
-    projectPickerEntries.map((entry) => [entry.group.projectKey, entry] as const),
+    projectPickerEntries.map((entry) => [
+      dedicatedEnvironmentIds.has(entry.targetProject.environmentId)
+        ? `codespace:${scopedProjectKey(scopeProjectRef(entry.targetProject.environmentId, entry.targetProject.id))}`
+        : entry.group.projectKey,
+      entry,
+    ]),
   );
-  const activeProjectGroup =
-    activeProjectRef === null
-      ? null
-      : (projectGroups.find((group) =>
-          group.memberProjectRefs.some(
-            (projectRef) => scopedProjectKey(projectRef) === scopedProjectKey(activeProjectRef),
-          ),
-        ) ?? null);
-  const activeProjectKey = activeProjectGroup?.projectKey ?? "";
   const hasResolvedProject = activeProjectTitle !== null;
   const canChooseProject = projectPickerEntries.length > 0;
   const shouldShowProjectMenu = canChooseProject;
-  const menuEntries = projectPickerEntries.filter(
-    ({ targetProject }) =>
-      !isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId)),
-  );
+  const menuEntries = [...projectEntryByKey].flatMap(([value, { group, targetProject }]) => {
+    if (isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId))) {
+      return [];
+    }
+    const machineLabel = group.memberProjects.some(({ environmentId }) =>
+      dedicatedEnvironmentIds.has(environmentId),
+    )
+      ? targetProject.environmentLabel
+      : null;
+    return machineLabel
+      ? [{ value, label: `${group.displayName} · ${machineLabel}`, machineLabel }]
+      : [{ value, label: group.displayName }];
+  });
   const activeProject =
     activeProjectRef === null
       ? null
@@ -134,10 +146,7 @@ export function DraftHeroHeadline({
 
   // Pinning from a row keeps rows in place while the picker is open.
   const pickerItems: readonly PickerItem[] = useOrderWhileOpen(
-    [
-      ...menuEntries.map(({ group }) => ({ value: group.projectKey, label: group.displayName })),
-      { value: ADD_PROJECT_VALUE, label: gt("Add project") },
-    ],
+    [...menuEntries, { value: ADD_PROJECT_VALUE, label: gt("Add project") }],
     (item) => item.value,
     pickerOpen,
   );
@@ -150,7 +159,8 @@ export function DraftHeroHeadline({
             item.value !== ADD_PROJECT_VALUE &&
             pickerFilter.contains(item, pickerSearch, (candidate) => candidate.label),
         );
-  const selectedPickerItem = pickerItems.find((item) => item.value === activeProjectKey) ?? null;
+  const selectedPickerItem =
+    pickerItems.find((item) => projectEntryByKey.get(item.value)?.isPreferred) ?? null;
 
   // The picker can change the draft's target while the no-project home is
   // still being opened; a stale continuation must not retarget it again. Picking
@@ -168,8 +178,14 @@ export function DraftHeroHeadline({
       return;
     }
     pendingScratchRef.current = null;
-    if (!moveDraftToProject(draftId, project)) {
-      void openProjectDraft(scopeProjectRef(project.environmentId, project.id));
+    const selectingDedicatedHost =
+      dedicatedEnvironmentIds.has(project.environmentId) ||
+      (activeProjectRef !== null && dedicatedEnvironmentIds.has(activeProjectRef.environmentId));
+    const options = selectingDedicatedHost
+      ? { environmentSelection: "manual" as const }
+      : undefined;
+    if (!moveDraftToProject(draftId, project, options)) {
+      void openProjectDraft(scopeProjectRef(project.environmentId, project.id), options);
     }
   };
   const startScratch = async (): Promise<boolean> => {
@@ -212,7 +228,7 @@ export function DraftHeroHeadline({
           return;
         }
         const entry = projectEntryByKey.get(item.value);
-        if (!entry || item.value === activeProjectKey) {
+        if (!entry || entry.isPreferred) {
           return;
         }
         selectProject(entry.targetProject);
@@ -277,7 +293,12 @@ export function DraftHeroHeadline({
                   render={<span className="min-w-0 flex-1 text-sm" />}
                   label={item.label}
                 >
-                  <DraftProjectName value={item.label} />
+                  <DraftProjectName value={entry?.group.displayName ?? item.label} />
+                  {item.machineLabel ? (
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {item.machineLabel}
+                    </span>
+                  ) : null}
                 </SharedTooltipTrigger>
                 {entry && canPinProjectGroup(entry.group) ? (
                   <ProjectPinButton
@@ -287,7 +308,7 @@ export function DraftHeroHeadline({
                     onToggle={() => toggleProjectGroupPin(entry.group)}
                   />
                 ) : null}
-                {entry && showProjectEnvironments ? (
+                {entry && showProjectEnvironments && !item.machineLabel ? (
                   <ProjectEnvironmentBadge
                     group={entry.group}
                     primaryEnvironmentId={primaryEnvironmentId}

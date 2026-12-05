@@ -40,6 +40,7 @@
   ],
   "onCreateCommand": "bash .devcontainer/on-create.sh",
   "updateContentCommand": "bash .devcontainer/update-content.sh",
+  "postStartCommand": "bash .devcontainer/t3-host.sh resume",
   "forwardPorts": [5733, 13773],
   "portsAttributes": {
     "5733": {
@@ -49,6 +50,9 @@
     "13773": {
       "label": "t3 server",
       "onAutoForward": "silent"
+    },
+    "13774": {
+      "onAutoForward": "ignore"
     }
   },
   "customizations": {

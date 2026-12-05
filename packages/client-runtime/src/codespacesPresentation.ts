@@ -1,4 +1,9 @@
-import type { CodespacesOperation, CodespacesSnapshot, ProjectId } from "@t3tools/contracts";
+import type {
+  CodespacesManagedEnvironment,
+  CodespacesOperation,
+  CodespacesSnapshot,
+  ProjectId,
+} from "@t3tools/contracts";
 import { mFallback, msg } from "gt-i18n";
 import type { MFunctionType } from "gt-i18n/types";
 
@@ -13,9 +18,31 @@ export function projectCodespaceNames(
     ...reclaimableNames,
     ...bindings.filter((binding) => binding.projectId === projectId).map(({ name }) => name),
     ...(snapshot?.environments ?? [])
-      .filter(({ name }) => !attached.has(name))
+      .filter(({ name, hostProjectId }) => !hostProjectId && !attached.has(name))
       .map(({ name }) => name),
   ]);
+}
+
+export function projectCodespaceHosts(
+  snapshot: CodespacesSnapshot | null,
+  projectId: ProjectId,
+  account: string | undefined,
+) {
+  return (
+    snapshot?.environments
+      .filter((host) => host.hostProjectId === projectId && host.account === account)
+      .sort((left, right) => (left.hostNumber ?? 0) - (right.hostNumber ?? 0)) ?? []
+  );
+}
+
+export function projectCodespaceLabel(
+  host: CodespacesManagedEnvironment,
+  peers: readonly CodespacesManagedEnvironment[],
+  resolve: MFunctionType = mFallback,
+) {
+  return peers.length > 1 && host.hostNumber
+    ? resolve(msg("GitHub Codespace {number}", { number: host.hostNumber }))
+    : resolve(msg("GitHub Codespace"));
 }
 
 /** Missing capabilities wait for config; a loaded host without the flag is local-only. */
@@ -90,18 +117,26 @@ export function codespacesOperationPresentation(
       label: resolve(msg("Codespace needs attention")),
       description: operation.message,
       tone: "error" as const,
-      logHelpUrl: ["create", "start", "connect", "rebuild"].includes(operation.action)
-        ? "https://docs.github.com/en/codespaces/troubleshooting/github-codespaces-logs#creation-logs"
-        : null,
+      logHelpUrl:
+        !operation.projectHost &&
+        ["create", "start", "connect", "rebuild"].includes(operation.action)
+          ? "https://docs.github.com/en/codespaces/troubleshooting/github-codespaces-logs#creation-logs"
+          : null,
     };
   if (operation.status === "succeeded")
     return {
-      label: resolve(codespacesSucceededLabels[operation.action]),
+      label: resolve(
+        codespacesSucceededLabels[
+          operation.projectHost && operation.action === "connect" ? "start" : operation.action
+        ],
+      ),
       description:
         operation.action === "stop"
           ? resolve(msg("Compute has stopped. Storage usage continues until deletion."))
           : operation.action === "delete"
-            ? resolve(msg("Your local thread history remains on this T3 host."))
+            ? operation.projectHost
+              ? resolve(msg("GitHub deleted the Codespace and its saved thread history."))
+              : resolve(msg("Your local thread history remains on this T3 host."))
             : "",
       tone: "success" as const,
       logHelpUrl: null,
@@ -112,7 +147,11 @@ export function codespacesOperationPresentation(
           label: codespacesActionLabels[operation.action],
           description: msg("Request accepted by your T3 host."),
         }
-      : codespacesStages[operation.stage];
+      : codespacesStages[
+          operation.projectHost && operation.stage === "bootstrapping"
+            ? "starting"
+            : operation.stage
+        ];
   return {
     ...(stage
       ? { label: resolve(stage.label), description: resolve(stage.description) }

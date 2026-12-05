@@ -66,6 +66,7 @@ vi.mock(import("../composerDraftStore"), async () => {
   };
 });
 vi.mock(import("../state/environments"), () => ({
+  useEnvironments: (() => ({ environments: [] })) as never,
   useEnvironment: (() => ({
     serverConfig: { environment: { capabilities: { codespaces: state.codespacesSupported } } },
   })) as never,
@@ -79,6 +80,7 @@ vi.mock(import("../state/codespaces"), async () => {
       authorize: { permissionAtom: () => (state.canManageCodespaces ? allowed : denied) },
       bind: { permissionAtom: () => (state.canManageCodespaces ? allowed : denied) },
       run: { permissionAtom: () => (state.canManageCodespaces ? allowed : denied) },
+      pair: { permissionAtom: () => (state.canManageCodespaces ? allowed : denied) },
       project: () => "project",
       state: () => "state",
       list: () => "list",

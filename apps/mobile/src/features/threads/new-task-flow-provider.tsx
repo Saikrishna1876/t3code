@@ -14,6 +14,7 @@ import type {
   EnvironmentId,
   ModelSelection,
   ProviderOptionSelection,
+  ProjectId,
   RuntimeMode,
   ServerProvider,
 } from "@t3tools/contracts";
@@ -207,6 +208,7 @@ type NewTaskFlowContextValue = {
     readonly kind: "missing" | "pickProject";
   } | null;
   readonly selectEnvironment: (environmentId: EnvironmentId) => void;
+  readonly selectProjectHost: (environmentId: EnvironmentId, projectId: ProjectId) => boolean;
   readonly switchEnvironment: (environmentId: EnvironmentId) => Promise<boolean>;
   readonly switchingToEnvironmentId: EnvironmentId | null;
   readonly setSelectedModelKey: (
@@ -643,6 +645,29 @@ export function NewTaskFlowProvider(
     });
   };
 
+  const selectProjectHost = (environmentId: EnvironmentId, projectId: ProjectId) => {
+    const project = projects.find(
+      (entry) => entry.environmentId === environmentId && entry.id === projectId,
+    );
+    if (!project) return false;
+    const draftKey = carryDraftContentTo(project, {
+      keepPullRequestWorkspace: isSameRepository(project, selectedProject),
+    });
+    const workspace = getComposerDraftSnapshot(draftKey).workspaceSelection;
+    updateComposerDraftSettings(draftKey, {
+      codespaceName: null,
+      workspaceSelection: workspace?.pullRequestReference
+        ? workspace
+        : { mode: workspaceMode, branch: null, worktreePath: null },
+    });
+    updateFlow({
+      draftKey,
+      environmentId,
+      projectKey: scopedProjectKey(environmentId, projectId),
+    });
+    return true;
+  };
+
   const selectEnvironment = (environmentId: EnvironmentId) => {
     const match = resolveEnvironmentProjectMatch(
       projects.filter((project) => project.environmentId === environmentId),
@@ -1005,6 +1030,7 @@ export function NewTaskFlowProvider(
         ? { draftId: props.routeDraftId, kind: routeDraftResolution.kind }
         : null,
     selectEnvironment,
+    selectProjectHost,
     switchEnvironment,
     switchingToEnvironmentId,
     setSelectedModelKey,

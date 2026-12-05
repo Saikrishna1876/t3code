@@ -34,6 +34,7 @@ import * as GitHubRest from "@t3tools/source-control-github/server/GitHubRest";
 import * as GitHubRequestPolicy from "@t3tools/source-control-github/server/GitHubRequestPolicy";
 import * as GitHubCredentials from "@t3tools/source-control-github/server/GitHubCredentials";
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
+import * as ServerConfig from "../config.ts";
 import { forkParked } from "../serverActivation.ts";
 import * as CodespacesAuthorization from "./CodespacesAuthorization.ts";
 import * as CodespacesHost from "./CodespacesHost.ts";
@@ -199,6 +200,13 @@ function validateCodespacesConfiguration(configuration: CodespacesConfiguration)
   return configuration;
 }
 const make = Effect.gen(function* () {
+  const config = yield* ServerConfig.ServerConfig;
+  const forController = <A, E, R>(
+    operation: Effect.Effect<A, E, R>,
+  ): Effect.Effect<A, E | CodespacesError, R> =>
+    config.singleProject
+      ? Effect.fail(error("configuration", "This project host runs its own checkout."))
+      : operation;
   const projectStore = yield* ProjectStore.ProjectStoreV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const workspaces = yield* CodespacesWorkspace.CodespacesWorkspace;
@@ -259,8 +267,8 @@ const make = Effect.gen(function* () {
     const attached = new Set(prepared.map(({ name }) => name));
     return [
       ...prepared,
-      ...operations.flatMap(({ action, name, projectId }) =>
-        action === "create" && name && projectId && !attached.has(name)
+      ...operations.flatMap(({ action, name, projectId, projectHost }) =>
+        action === "create" && !projectHost && name && projectId && !attached.has(name)
           ? [{ name, projectId }]
           : [],
       ),
@@ -345,7 +353,10 @@ const make = Effect.gen(function* () {
     const target = lookup?.projectId === input.projectId ? lookup : null;
     const claims = yield* projectBindings((yield* SubscriptionRef.get(state)).operations);
     const reclaimable = yield* reclaimableClaims(input.projectId, root, claims);
-    const match = /(?:github\.com[:/])([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(origin);
+    const match =
+      /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9-]+\/[A-Za-z0-9_-][\w.-]*?)(?:\.git)?$/i.exec(
+        origin,
+      );
     const repository = match?.[1] ?? "";
     const eligible = head !== "";
     return {
@@ -396,6 +407,12 @@ const make = Effect.gen(function* () {
       return yield* project(input);
     }
     if (input.name === null) return yield* project(input);
+    if (
+      (yield* SubscriptionRef.get(state)).environments.some(
+        (entry) => entry.name === input.name && entry.hostProjectId,
+      )
+    )
+      return yield* error("conflict", "This Codespace is a dedicated project host.");
     const localRoot = yield* projectRoot(input.projectId);
     const prepared = preparedProjects.get(`${input.projectId}\0${input.name}`);
     const credential = yield* pinned(GitHubRequestPolicy.PinnedGitHubCredential);
@@ -586,12 +603,15 @@ const make = Effect.gen(function* () {
   const list = Effect.all([account, inventory], { concurrency: 2 }).pipe(
     Effect.map(([login, codespaces]) => ({ account: login, codespaces })),
   );
-  const options = Effect.fn("Codespaces.options")(function* (_input: {
+  const options = Effect.fn("Codespaces.options")(function* (input: {
     repository?: string;
     ref?: string;
   }) {
-    const path = CODESPACES_BLANK_REPOSITORY.split("/").map(encodeURIComponent).join("/");
-    const query = "";
+    const path = (input.repository ?? CODESPACES_BLANK_REPOSITORY)
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/");
+    const query = input.ref ? `?ref=${encodeURIComponent(input.ref)}` : "";
     const [machinesResponse, containersResponse] = yield* Effect.all(
       [
         rest(`repos/${path}/codespaces/machines${query}`),
@@ -726,6 +746,58 @@ const make = Effect.gen(function* () {
     });
     return remember({ ...identity, ...prepared });
   });
+  const hostProject = Effect.fn("Codespaces.hostProject")(function* (
+    input: Extract<CodespacesRunInput, { action: "create" }>,
+  ) {
+    if (!input.projectId)
+      return yield* error("configuration", "Choose a project for this Codespace.");
+    const info = yield* project({ projectId: input.projectId });
+    if (!info.eligible || !info.repository)
+      return yield* error(
+        "configuration",
+        "This project needs a GitHub origin with a published default branch.",
+      );
+    if (input.repository && input.repository.toLowerCase() !== info.repository.toLowerCase())
+      return yield* error(
+        "conflict",
+        "The chosen repository does not match this project’s GitHub origin.",
+      );
+    if (input.ref) {
+      const repo = info.repository.split("/").map(encodeURIComponent).join("/");
+      yield* rest(`repos/${repo}/branches/${encodeURIComponent(input.ref)}`).pipe(
+        Effect.mapError((cause) =>
+          cause.code === "github"
+            ? error(
+                "configuration",
+                "GitHub could not find this branch. Choose a published branch.",
+              )
+            : cause,
+        ),
+      );
+    }
+    return { projectId: input.projectId, repository: info.repository, ref: input.ref };
+  });
+  const dedicatedTarget = Effect.fn("Codespaces.dedicatedTarget")(function* (
+    name: string,
+    login: string,
+    projectId?: ProjectId,
+  ) {
+    const entry = (yield* SubscriptionRef.get(state)).environments.find(
+      (candidate) => candidate.name === name && candidate.hostProjectId,
+    );
+    if (entry && (entry.account !== login || (projectId && entry.hostProjectId !== projectId)))
+      return yield* error(
+        "conflict",
+        "This Codespace belongs to a different project or GitHub account.",
+      );
+    return entry;
+  });
+  const verifyDedicated = (space: Codespace, environment: CodespacesManagedEnvironment) =>
+    space.id === environment.codespaceId &&
+    space.repository.toLowerCase() === environment.hostRepository?.toLowerCase()
+      ? Effect.void
+      : Effect.fail(error("conflict", "GitHub returned a different Codespace or repository."));
+
   const perform = Effect.fn("Codespaces.perform")(function* (
     input: CodespacesRunInput,
     login: string,
@@ -735,15 +807,21 @@ const make = Effect.gen(function* () {
     for (const [key, prepared] of preparedProjects)
       if (prepared.binding.name === name) preparedProjects.delete(key);
     if (input.projectId) yield* assertIdle(input.projectId, name);
+    let dedicated = name ? yield* dedicatedTarget(name, login, input.projectId) : undefined;
     if (input.action === "create") {
+      const hosting = input.projectHost ? yield* hostProject(input) : undefined;
       yield* stage(input.clientRequestId, "creating", "Creating a Codespace in GitHub.");
-      const repository = yield* rest(`repos/${CODESPACES_BLANK_REPOSITORY}`).pipe(
+      const repository = yield* rest(
+        `repos/${hosting?.repository ?? CODESPACES_BLANK_REPOSITORY}`,
+      ).pipe(
         Effect.flatMap((response) =>
           decodeRepository(response.body).pipe(Effect.mapError(invalidGitHubResponse)),
         ),
       );
       const result = yield* rest("user/codespaces", "POST", {
         repository_id: repository.id,
+        ...(hosting?.ref ? { ref: hosting.ref } : {}),
+        ...(hosting && input.devcontainerPath ? { devcontainer_path: input.devcontainerPath } : {}),
         machine: input.machine,
         idle_timeout_minutes: input.idleTimeoutMinutes,
         retention_period_minutes: input.retentionDays * 1440,
@@ -755,14 +833,68 @@ const make = Effect.gen(function* () {
         ),
       );
       name = result.name;
-      yield* stage(input.clientRequestId, "starting", "Waiting for the Codespace to start.", name);
-      const affected = yield* workspaces.reserve({ id: input.clientRequestId, name, extend: true });
-      for (const projectId of affected) yield* assertIdle(ProjectId.make(projectId), name);
+      if (hosting) {
+        if (result.repository.full_name.toLowerCase() !== hosting.repository.toLowerCase())
+          return yield* error("conflict", "GitHub created a Codespace for a different repository.");
+        yield* update((current) => {
+          const numbered = current.operations.filter(
+            (entry) =>
+              entry.action === "create" &&
+              entry.projectHost &&
+              entry.projectId === hosting.projectId &&
+              entry.name,
+          );
+          return {
+            ...current,
+            operations: current.operations.map((operation) =>
+              operation.clientRequestId === input.clientRequestId
+                ? {
+                    ...operation,
+                    name,
+                    stage: "starting",
+                    message: "Waiting for the Codespace to start.",
+                  }
+                : operation,
+            ),
+            environments: [
+              ...current.environments,
+              {
+                name,
+                account: login,
+                codespaceId: result.id,
+                environmentId: null,
+                localPort: 0,
+                remotePort: 13774,
+                workspacePath: "",
+                connected: false,
+                hostProjectId: hosting.projectId,
+                hostRepository: hosting.repository,
+                hostNumber: numbered.length + 1,
+              },
+            ],
+          };
+        });
+        dedicated = yield* dedicatedTarget(name, login, hosting.projectId);
+      } else {
+        yield* stage(
+          input.clientRequestId,
+          "starting",
+          "Waiting for the Codespace to start.",
+          name,
+        );
+        const affected = yield* workspaces.reserve({
+          id: input.clientRequestId,
+          name,
+          extend: true,
+        });
+        for (const projectId of affected) yield* assertIdle(ProjectId.make(projectId), name);
+      }
     }
     let space = yield* get(name);
     const previous = (yield* SubscriptionRef.get(state)).environments.find(
       (entry) => entry.name === name && entry.account === login,
     );
+    if (dedicated) yield* verifyDedicated(space, dedicated);
     if (["stop", "delete", "rebuild"].includes(input.action)) {
       if (space.state !== "Shutdown") {
         if (!previous && !("force" in input && input.force))
@@ -846,6 +978,22 @@ const make = Effect.gen(function* () {
       yield* rest(`user/codespaces/${encodeURIComponent(name)}/start`, "POST");
     }
     space = yield* awaitAvailable(name);
+    if (dedicated) {
+      yield* verifyDedicated(space, dedicated);
+      yield* stage(
+        input.clientRequestId,
+        "bootstrapping",
+        "Starting T3 inside the project’s Codespace.",
+      );
+      const environment = yield* host.startProjectHost(dedicated, configuration);
+      yield* update((current) => ({
+        ...current,
+        environments: current.environments.map((entry) =>
+          entry.name === dedicated.name && entry.account === login ? environment : entry,
+        ),
+      }));
+      return;
+    }
     yield* stage(
       input.clientRequestId,
       "bootstrapping",
@@ -898,7 +1046,14 @@ const make = Effect.gen(function* () {
           "This Codespace also hosts other projects. Manage it from Settings.",
         );
     }
+    if (callerProjectId && input.action === "create" && input.projectHost)
+      return yield* error("permission", "Add a dedicated Codespace from the T3 app.");
     const login = yield* account;
+    const dedicated =
+      "name" in input ? yield* dedicatedTarget(input.name, login, input.projectId) : undefined;
+    const projectHost = input.action === "create" ? input.projectHost === true : Boolean(dedicated);
+    if (input.action === "create" && projectHost && !input.projectId)
+      return yield* error("configuration", "Choose a project for this Codespace.");
     const requestKey = yield* encodeRequestKey({ account: login, input }).pipe(Effect.orDie);
     const saved = yield* SubscriptionRef.get(state);
     const previous = saved.operations.find(
@@ -959,7 +1114,12 @@ const make = Effect.gen(function* () {
                 "A Codespaces operation is already running for this target.",
               );
             const operation: CodespacesOperation = {
-              ...(input.projectId ? { projectId: input.projectId } : {}),
+              ...((input.projectId ?? dedicated?.hostProjectId)
+                ? {
+                    projectId: (input.projectId ?? dedicated?.hostProjectId)!,
+                  }
+                : {}),
+              ...(projectHost ? { projectHost: true } : {}),
               clientRequestId: input.clientRequestId,
               action: input.action,
               name: input.action === "create" ? null : input.name,
@@ -970,6 +1130,14 @@ const make = Effect.gen(function* () {
             };
             const operationScope = yield* Scope.fork(scope);
             yield* Effect.gen(function* () {
+              if (projectHost) {
+                yield* persist({
+                  ...current,
+                  requests: { ...current.requests, [input.clientRequestId]: requestKey },
+                  operations: [...current.operations, operation],
+                });
+                return;
+              }
               const affected = yield* workspaces.reserve({
                 id: input.clientRequestId,
                 ...(input.projectId ? { projectId: input.projectId } : {}),
@@ -1053,7 +1221,32 @@ const make = Effect.gen(function* () {
     );
     if (!environment)
       return yield* error("configuration", "Connect this Codespace before pairing it.");
-    return yield* host.pair(environment, current.configuration, input.remote);
+    if (environment.hostProjectId) {
+      if (
+        current.operations.some(
+          (operation) => operation.name === input.name && operation.status === "running",
+        )
+      )
+        return yield* error("busy", "Wait for the Codespace operation to finish before pairing.");
+      const space = yield* get(input.name);
+      yield* verifyDedicated(space, environment);
+      if (space.state !== "Available")
+        return yield* error("conflict", "Start this Codespace before pairing it.");
+      if (!input.remote)
+        return yield* error("configuration", "Pair this Codespace over Tailscale.");
+    }
+    const result = yield* host.pair(environment, current.configuration, input.remote);
+    if (environment.hostProjectId && result.status !== "tailscale-authorization") {
+      yield* update((value) => ({
+        ...value,
+        environments: value.environments.map((entry) =>
+          entry.name === environment.name && entry.account === login
+            ? { ...entry, environmentId: result.environmentId, tailnetReady: true }
+            : entry,
+        ),
+      }));
+    }
+    return result;
   });
   yield* host.disconnected.pipe(
     Stream.runForEach((name) =>
@@ -1067,12 +1260,12 @@ const make = Effect.gen(function* () {
     forkParked,
   );
   // Restore forwards only for this account's already-running Codespaces.
-  yield* pinned(
+  const restoreForwards = pinned(
     Effect.gen(function* () {
       const login = yield* account;
       const timestamp = DateTime.toEpochMillis(yield* DateTime.now);
       for (const environment of initial.environments) {
-        if (environment.account !== login) continue;
+        if (environment.account !== login || environment.hostProjectId) continue;
         const projectIds = (yield* workspaces.bindings)
           .filter((entry) => entry.name === environment.name)
           .map((entry) => ProjectId.make(entry.projectId));
@@ -1090,27 +1283,32 @@ const make = Effect.gen(function* () {
           }).pipe(Effect.ignore);
       }
     }),
-  ).pipe(Effect.ignore, forkParked);
+  );
+  yield* forController(restoreForwards).pipe(Effect.ignore, forkParked);
   const withProjectBindings = (snapshot: CodespacesSnapshot) =>
     projectBindings(snapshot.operations).pipe(
       Effect.map((projectBindings) => ({ ...snapshot, projectBindings })),
     );
   return Codespaces.of({
-    authorize: authorization.authorize,
-    project,
-    bind,
+    authorize: Effect.fn("Codespaces.authorize")((input: { cancel: boolean }) =>
+      forController(authorization.authorize(input)),
+    ),
+    project: Effect.fn("Codespaces.getProject")((input) => forController(project(input))),
+    bind: Effect.fn("Codespaces.bindProject")((input) => forController(bind(input))),
     snapshot: Effect.all([SubscriptionRef.get(state), authorization.snapshot]).pipe(
       Effect.flatMap(([{ requests: _requests, ...snapshot }, authorization]) =>
         withProjectBindings({ ...snapshot, authorization }),
       ),
     ),
-    list: pinned(list),
-    options: Effect.fn("Codespaces.options")((input) => pinned(options(input))),
-    configure,
-    run: Effect.fn("Codespaces.run")((input, callerProjectId) =>
-      pinned(run(input, callerProjectId)),
+    list: forController(pinned(list)),
+    options: Effect.fn("Codespaces.options")((input) => forController(pinned(options(input)))),
+    configure: Effect.fn("Codespaces.configureController")((input) =>
+      forController(configure(input)),
     ),
-    pair: Effect.fn("Codespaces.pair")((input) => pinned(pair(input))),
+    run: Effect.fn("Codespaces.run")((input, callerProjectId) =>
+      forController(pinned(run(input, callerProjectId))),
+    ),
+    pair: Effect.fn("Codespaces.pair")((input) => forController(pinned(pair(input)))),
     changes: Stream.zipLatest(SubscriptionRef.changes(state), authorization.changes).pipe(
       Stream.mapEffect(([{ requests: _requests, ...snapshot }, authorization]) =>
         withProjectBindings({ ...snapshot, authorization }),
