@@ -38,7 +38,7 @@ export const HostToolkit = Toolkit.make(
   Tool.make("host_skills_read", {
     ...shared,
     description:
-      "Codespaces: read host skill or reference. skill: exact path or unique name from host_skills_list/catalog. file inside skill dir, default SKILL.md. Never run host paths remotely.",
+      "Codespace host skill/reference. skill=exact path or unique list/catalog name; file within skill dir (SKILL.md default). Never execute host paths remotely.",
     parameters: HostSkillReadInput,
     success: HostSkillReadResult,
   })
@@ -48,7 +48,7 @@ export const HostToolkit = Toolkit.make(
   Tool.make("host_mcp_list", {
     ...shared,
     description:
-      "List host MCP servers/tools for live Codex/Claude. Bridge only user-selected servers/resources. Keep other routing. Missing Claude schema: use known arguments or ask.",
+      "Live Codex/Claude host MCP inventory. Bridge only user-selected resources; keep routing. Missing Claude schema: known args or ask.",
     parameters: HostMcpListInput,
     success: HostMcpListResult,
   })
@@ -58,7 +58,7 @@ export const HostToolkit = Toolkit.make(
   Tool.make("host_mcp_call", {
     ...shared,
     description:
-      "Call one host MCP tool via host_mcp_list with existing credentials. Keep other routing, remote paths, tool instructions and permissions. Requires live full-access/default Codex/Claude. No recursive T3 calls.",
+      "One host_mcp_list tool with existing credentials. Keep routing, remote paths, instructions, grants. Live full-access/default Codex/Claude. No recursion.",
     parameters: HostMcpCallInput,
     success: HostMcpCallResult,
   })

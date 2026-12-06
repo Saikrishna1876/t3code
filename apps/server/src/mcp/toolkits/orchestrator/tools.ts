@@ -7,6 +7,8 @@ import {
   OrchestratorMcpEnvironmentLinksResult,
   OrchestratorMcpEnvironmentUnlinkInput,
   OrchestratorMcpEnvironmentUnlinkResult,
+  OrchestratorMcpThreadHandoffInput,
+  OrchestratorMcpThreadHandoffResult,
   OrchestratorMcpCreateThreadsInput,
   OrchestratorMcpCreateThreadsResult,
   OrchestratorMcpDelegateTaskInput,
@@ -47,6 +49,7 @@ import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
 import * as PeerLinkRequests from "../../../peer/PeerLinkRequests.ts";
 import * as PeerLinks from "../../../peer/PeerLinks.ts";
 import * as RemoteDelegation from "../../../peer/RemoteDelegation.ts";
+import * as ThreadHandoff from "../../../peer/handoff/ThreadHandoff.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as OrchestratorMcpService from "../../OrchestratorMcpService.ts";
 import * as ThreadMetadataMcpService from "../../ThreadMetadataMcpService.ts";
@@ -88,7 +91,7 @@ const OrchestratorCapabilitiesTool = Tool.make("orchestrator_capabilities", {
 
 const DelegateTaskTool = Tool.make("delegate_task", {
   description:
-    "Start one child agent with only `task`. No parent history/secrets. Separate checkout/PR: isolation='worktree'. Keep taskId for task_status/task_cancel.",
+    "Launch child with task only, no history/secrets. Separate checkout/PR: isolation='worktree'. Keep taskId for status/cancel.",
   parameters: OrchestratorMcpDelegateTaskInput,
   success: OrchestratorMcpDelegateTaskResult,
   failure: OrchestratorMcpFailure,
@@ -102,7 +105,7 @@ const DelegateTaskTool = Tool.make("delegate_task", {
 
 const TaskStatusTool = Tool.make("task_status", {
   description:
-    "Read own task. Running: await wake. workState: working/waiting_for_children/result_available; live children still running. summary reads result and marks delivered.",
+    "Read own task; if running await wake. workState: working/waiting_for_children/result_available. Live children keep running. summary reads and marks delivered.",
   parameters: OrchestratorMcpTaskStatusInput,
   success: OrchestratorMcpDelegateTaskResult,
   failure: OrchestratorMcpFailure,
@@ -143,7 +146,7 @@ const WorkflowStopTool = Tool.make("t3_workflow_stop", {
 
 const BackgroundWaitTool = Tool.make("t3_background_wait", {
   description:
-    "Keep Working while temporary background task runs. Pass task ID once started. waiting=false clears without stopping. Skip servers/watchers.",
+    "Keep Working for background shell/Monitor with taskIds. Excludes subagents, delegates, dev servers. waiting=false clears.",
   parameters: Schema.Struct({
     taskIds: Schema.Array(TrimmedNonEmptyString).check(
       Schema.isMinLength(1),
@@ -163,11 +166,13 @@ const BackgroundWaitTool = Tool.make("t3_background_wait", {
   // Only marks which tasks keep the thread Working; Claude Plan mode blocks tools without this.
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
+  // Claude Code defers MCP tools behind ToolSearch; agents that call this without loading guess `taskId`.
+  .annotate(Tool.Meta, { "anthropic/alwaysLoad": true })
   .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWithoutBackgroundWait);
 
 const ScheduleTaskTool = Tool.make("schedule_task", {
   description:
-    "Schedule prompt without running. Update by scheduledTaskId; enabled=false pauses. Report next run/webhookUrl. URL only on creation with T3 Connect + run grant.",
+    "Schedule without running. Update scheduledTaskId; enabled=false pauses. Report next run/webhookUrl. URL on create with T3 Connect + run grant.",
   parameters: OrchestratorMcpSaveScheduledTaskInput,
   success: OrchestratorMcpScheduleTaskResult,
   failure: OrchestratorMcpFailure,
@@ -205,7 +210,7 @@ const DeleteScheduledTaskTool = Tool.make("delete_scheduled_task", {
 
 const RequestSecretTool = Tool.make("request_secret", {
   description:
-    "Open private card even when asked how. One value per single-line input. One-use secretRef or delivery='file' readable only in its command. Sign-in: url. Pasted secret for child/script: value. Never from old threads.",
+    "Private card even for how-to. One value/input; one-use secretRef or command-only delivery='file'. Sign-in url; pasted child/script secret value. Never read old threads.",
   parameters: OrchestratorMcpRequestSecretInput,
   success: OrchestratorMcpRequestSecretResult,
   failure: OrchestratorMcpFailure,
@@ -247,7 +252,7 @@ const ThreadListTool = Tool.make("t3_thread_list", {
 
 const ThreadReadTool = Tool.make("t3_thread_read", {
   description:
-    "Read messages (default) or activity, newest first. Older: beforePosition=earlierPosition. Chronological: afterPosition=-1 then nextPosition. Continue cut text by itemId + textOffset=nextTextOffset. Child result marked delivered. Cite verbatim link.",
+    "Messages default or activity. Older beforePosition=earlierPosition; chronological afterPosition=-1 then nextPosition. Continue itemId/textOffset=nextTextOffset. Marks child result delivered. Cite exact link.",
   parameters: OrchestratorMcpThreadReadInput,
   success: OrchestratorMcpThreadReadResult,
   failure: OrchestratorMcpFailure,
@@ -279,7 +284,7 @@ const ThreadUpdateTool = Tool.make("t3_thread_update", {
 
 const ThreadSendTool = Tool.make("t3_thread_send", {
   description:
-    "Message thread; modes ≤ yours. auto: idle/steer/queue; queue: new turn; steer: mid-turn; restart: interrupt/restart. Finished child: new taskId. Cite verbatim link.",
+    "Message thread, modes ≤ yours. auto starts/steers/queues; queue new turn; steer mid-turn; restart interrupts. Finished child: new taskId. Cite exact link.",
   parameters: OrchestratorMcpThreadSendInput,
   success: OrchestratorMcpThreadSendResult,
   failure: OrchestratorMcpFailure,
@@ -292,7 +297,7 @@ const ThreadSendTool = Tool.make("t3_thread_send", {
 
 const ThreadWaitTool = Tool.make("t3_thread_wait", {
   description:
-    "Wait on run (default latest). Idle returns; timeout with next ends turn, otherwise retry.",
+    "Wait on runId (latest default). Idle returns. Timeout: next ends turn; otherwise retry.",
   parameters: OrchestratorMcpThreadWaitInput,
   success: OrchestratorMcpThreadWaitResult,
   failure: OrchestratorMcpFailure,
@@ -315,9 +320,23 @@ const ThreadInterruptTool = Tool.make("t3_thread_interrupt", {
   .annotate(Tool.Title, "Interrupt a T3 thread")
   .annotate(Tool.Destructive, true);
 
+const ThreadHandoffTool = Tool.make("t3_thread_handoff", {
+  description:
+    "Move thread/edits at safe point. Card links unknown/unlinked hosts. Suggest environmentId; remaining work in continuationPrompt. End turn.",
+  parameters: OrchestratorMcpThreadHandoffInput,
+  success: OrchestratorMcpThreadHandoffResult,
+  failure: OrchestratorMcpFailure,
+  failureMode: "return",
+  dependencies: [...dependencies, ThreadHandoff.ThreadHandoff],
+})
+  .annotate(Tool.Title, "Ask to move this thread to a linked environment")
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenWhileLinksOff);
+
 const EnvironmentLinksTool = Tool.make("t3_environment_links", {
   description:
-    "List linked machines/reachability. For remote actions pass environmentId; delegate_task uses target.environmentId. Relink via t3_environment_link.",
+    "Linked hosts/reachability. Remote actions: environmentId; delegate_task: target.environmentId. Relink via t3_environment_link.",
   success: OrchestratorMcpEnvironmentLinksResult,
   failure: OrchestratorMcpFailure,
   failureMode: "return",
@@ -331,7 +350,7 @@ const EnvironmentLinksTool = Tool.make("t3_environment_links", {
 
 const EnvironmentLinkTool = Tool.make("t3_environment_link", {
   description:
-    "Link unlinked machine. hint: user words; environmentId: known ID; url: user-given only. Returns pending; outcome via message. No polling or pairing code in chat.",
+    "Link host. hint=user words, environmentId=known ID, url=user-given only. Pending result via message. No polling or pairing codes in chat.",
   parameters: OrchestratorMcpEnvironmentLinkInput,
   success: OrchestratorMcpEnvironmentLinkResult,
   failure: OrchestratorMcpFailure,
@@ -377,4 +396,5 @@ export const OrchestratorToolkit = Toolkit.make(
   EnvironmentLinksTool,
   EnvironmentLinkTool,
   EnvironmentUnlinkTool,
+  ThreadHandoffTool,
 );

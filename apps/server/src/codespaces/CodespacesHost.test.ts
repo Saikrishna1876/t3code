@@ -121,6 +121,7 @@ const harness = Effect.gen(function* () {
         stderr: Stream.empty,
         all: Stream.empty,
         exitCode: Deferred.await(exit),
+        exitStatus: Deferred.await(exit).pipe(Effect.map((code) => ({ _tag: "Exited", code }))),
         isRunning: Deferred.isDone(exit).pipe(Effect.map((done) => !done)),
         kill: () => Effect.void,
         stdin: Sink.drain,

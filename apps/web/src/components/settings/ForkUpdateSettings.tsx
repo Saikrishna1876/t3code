@@ -24,7 +24,7 @@ export function ForkUpdateSettings() {
     <>
       <SettingsRow
         {...searchableSetting("fork-update-project")}
-        description={gt("Project where the update button opens a thread to update your fork.")}
+        description={gt`Project where the update button opens a thread to update your fork.`}
         control={
           <Select
             value={selected ? scopedProjectKey(selected) : "none"}
@@ -42,7 +42,7 @@ export function ForkUpdateSettings() {
               });
             }}
           >
-            <SelectTrigger size="sm" aria-label={gt("Fork update project")}>
+            <SelectTrigger size="sm" aria-label={gt`Fork update project`}>
               <SelectValue>
                 {selectedProject?.title ??
                   (selected ? <T>Project unavailable</T> : <T>Choose project</T>)}
@@ -69,15 +69,15 @@ export function ForkUpdateSettings() {
       />
       <SettingsRow
         {...searchableSetting("fork-update-prompt")}
-        description={gt("Instructions used when an upstream release is missing from your fork.")}
+        description={gt`Instructions used when an upstream release is missing from your fork.`}
       >
         <div className="mt-3 max-w-2xl pb-3.5">
           <Textarea
             key={settings.forkUpdatePrompt}
-            aria-label={gt("Fork update prompt")}
+            aria-label={gt`Fork update prompt`}
             rows={5}
             defaultValue={settings.forkUpdatePrompt}
-            placeholder={gt("Enter instructions for updating your fork.")}
+            placeholder={gt`Enter instructions for updating your fork.`}
             onBlur={(event) => {
               void persistClientSettingsPatch({ forkUpdatePrompt: event.target.value });
             }}
@@ -86,11 +86,11 @@ export function ForkUpdateSettings() {
       </SettingsRow>
       <SettingsRow
         {...searchableSetting("fork-update-draft-only")}
-        description={gt("On opens a draft for you to send. Off sends the prompt immediately.")}
+        description={gt`On opens a draft for you to send. Off sends the prompt immediately.`}
         control={
           <Switch
             checked={settings.forkUpdateDraftOnly}
-            aria-label={gt("Review fork update prompt before sending")}
+            aria-label={gt`Review fork update prompt before sending`}
             onCheckedChange={(checked) => {
               void persistClientSettingsPatch({ forkUpdateDraftOnly: checked });
             }}

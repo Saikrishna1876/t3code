@@ -42,6 +42,7 @@ const harness = (
           ),
           all: Stream.empty,
           exitCode: Deferred.await(exit),
+          exitStatus: Deferred.await(exit).pipe(Effect.map((code) => ({ _tag: "Exited", code }))),
           isRunning: Effect.succeed(true),
           kill: () => Effect.void,
           stdin: Sink.drain,

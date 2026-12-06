@@ -17,7 +17,7 @@ const ExactName = Schema.String.check(
 
 const WorkflowTool = Tool.make("t3_workflow", {
   description:
-    "start(workflow,input,idempotencyKey): key dedupes. list(status,tag,subject URL/thread ID); read(runId): run+steps; questions(kind); hooks: trigger URLs; store(key prefix); store_set(key,value); store_delete(key); signal(value): runId+wait or workflow+channel, answer {choice,reason?}; withdraw(runId,wait,reason?): time out question; resume: retry failed step; cancel(runId).",
+    "start(workflow,input,idempotencyKey) dedupes. list(status,tag,subject URL/thread ID), read(runId), questions(kind), hooks URLs, store(key prefix), store_set/delete. signal runId+wait or workflow+channel; answer {choice,reason?}. withdraw times out, resume retries failed step, cancel(runId).",
   parameters: Schema.Struct({
     action: Schema.Literals([
       ...WORKFLOW_READ_ACTIONS,
@@ -59,6 +59,7 @@ const WorkflowTool = Tool.make("t3_workflow", {
       Schema.Array(Schema.Struct({ key: Schema.String, value: Schema.Json })),
     ),
     delivery: Schema.optional(Schema.Literals(["delivered", "buffered"])),
+    alreadyDelivered: Schema.optional(Schema.Boolean),
     withdrawal: Schema.optional(Schema.Literals(["withdrawn", "not_open"])),
   }),
   failure: OrchestratorMcpFailure,

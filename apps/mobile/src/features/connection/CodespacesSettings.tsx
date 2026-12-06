@@ -55,12 +55,12 @@ export function ProjectCodespacesControl({
   const supported = environments.find((entry) => entry.environmentId === environmentId)
     ?.serverConfig?.environment.capabilities.codespaces;
   return supported ? (
-    <SettingsSection title={gt("Cloud computer")}>
+    <SettingsSection title={gt`Cloud computer`}>
       <CodespacesPickerRows environmentId={environmentId} projectId={projectId} allowCreate />
       <View className="px-4 pb-4">
         <Button
           fullWidth
-          label={gt("Prepare cloud setup")}
+          label={gt`Prepare cloud setup`}
           disabled={preparing}
           onPress={() => {
             setPreparing(true);
@@ -82,7 +82,7 @@ export function ProjectCodespacesControl({
                         projects.find(
                           (entry) =>
                             entry.id === projectId && entry.environmentId === environmentId,
-                        )?.title ?? gt("Cloud setup"),
+                        )?.title ?? gt`Cloud setup`,
                     },
                   },
                 });
@@ -162,7 +162,7 @@ export function CodespacesPickerRows({
     const result = await pair({ environmentId, input: { name, remote: true } }).catch(() => null);
     if (result?._tag !== "Success") {
       const cause = result && squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Could not pair this Codespace."));
+      setError(cause instanceof Error ? cause.message : gt`Could not pair this Codespace.`);
     } else if (result.value.status === "tailscale-authorization") {
       setAuthorization(result.value.authorizationUrl);
     } else {
@@ -173,9 +173,7 @@ export function CodespacesPickerRows({
       }).catch(() => null);
       if (registered?._tag !== "Success")
         setError(
-          gt(
-            "Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.",
-          ),
+          gt`Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.`,
         );
     }
     setPending(false);
@@ -190,7 +188,7 @@ export function CodespacesPickerRows({
     setPending(false);
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Could not load Codespace machines."));
+      setError(cause instanceof Error ? cause.message : gt`Could not load Codespace machines.`);
       return;
     }
     setMachines(result.value.machines);
@@ -214,7 +212,7 @@ export function CodespacesPickerRows({
     setPending(false);
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Codespace request failed."));
+      setError(cause instanceof Error ? cause.message : gt`Codespace request failed.`);
       return;
     }
     setMachines(null);
@@ -234,7 +232,7 @@ export function CodespacesPickerRows({
     });
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Could not update project."));
+      setError(cause instanceof Error ? cause.message : gt`Could not update project.`);
     }
     setPending(false);
     project.refresh();
@@ -257,7 +255,7 @@ export function CodespacesPickerRows({
     });
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Could not connect project."));
+      setError(cause instanceof Error ? cause.message : gt`Could not connect project.`);
     }
     setPending(false);
     project.refresh();
@@ -287,14 +285,14 @@ export function CodespacesPickerRows({
             {info.setupWarning}
           </Text>
           <Button
-            label={gt("Don't warn again for this project")}
+            label={gt`Don't warn again for this project`}
             disabled={busy || !canManage}
             onPress={() => void save(info.name, true)}
           />
         </View>
       ) : info?.setupWarningDismissed ? (
         <Button
-          label={gt("Show setup warnings")}
+          label={gt`Show setup warnings`}
           disabled={busy || !canManage}
           onPress={() => void save(info.name, false)}
         />
@@ -322,13 +320,13 @@ export function CodespacesPickerRows({
               label={
                 remoteProject
                   ? onProjectHostChange
-                    ? gt("Select Codespace")
-                    : gt("Paired to this device")
+                    ? gt`Select Codespace`
+                    : gt`Paired to this device`
                   : stopped
-                    ? gt("Start Codespace")
+                    ? gt`Start Codespace`
                     : !host.environmentId
-                      ? gt("Retry setup")
-                      : gt("Pair with Tailscale")
+                      ? gt`Retry setup`
+                      : gt`Pair with Tailscale`
               }
               disabled={
                 busy ||
@@ -352,8 +350,7 @@ export function CodespacesPickerRows({
                     },
                   })
                     .then((result) => {
-                      if (result._tag === "Failure")
-                        setError(gt("Could not start this Codespace."));
+                      if (result._tag === "Failure") setError(gt`Could not start this Codespace.`);
                     })
                     .finally(() => setPending(false));
                 } else void pairHost(host.name);
@@ -364,10 +361,10 @@ export function CodespacesPickerRows({
       })}
       {authorization ? (
         <Button
-          label={gt("Authorize in Tailscale, then pair again")}
+          label={gt`Authorize in Tailscale, then pair again`}
           onPress={() =>
             void Linking.openURL(authorization).catch(() => {
-              setError(gt("Could not open Tailscale authorization."));
+              setError(gt`Could not open Tailscale authorization.`);
             })
           }
         />
@@ -377,7 +374,7 @@ export function CodespacesPickerRows({
           <View className="flex-1 gap-1">
             <Text className="text-sm text-foreground">
               {space.name === info?.name
-                ? gt("{name} (selected)", { name: space.displayName || space.name })
+                ? gt`${{ name: space.displayName || space.name }} (selected)`
                 : space.displayName || space.name}
             </Text>
             <Text className="text-xs text-foreground-muted">
@@ -387,10 +384,10 @@ export function CodespacesPickerRows({
           <Button
             label={
               space.state === "Shutdown"
-                ? gt("Start", { $context: "button, starts a stopped cloud computer" })
+                ? gt({ context: "button, starts a stopped cloud computer" })`Start`
                 : onCodespaceChange
-                  ? gt("Select", { $context: "button, chooses a cloud computer" })
-                  : gt("Prepare project")
+                  ? gt({ context: "button, chooses a cloud computer" })`Select`
+                  : gt`Prepare project`
             }
             disabled={busy || !canManage || (!info?.eligible && !info?.name)}
             onPress={() => void select(space.name, space.state === "Shutdown")}
@@ -406,40 +403,38 @@ export function CodespacesPickerRows({
         (machines === null ? (
           <Button
             fullWidth
-            label={dedicated ? gt("Add GitHub Codespace") : gt("New Codespace")}
+            label={dedicated ? gt`Add GitHub Codespace` : gt`New Codespace`}
             disabled={busy || !canManage || !info?.eligible}
             onPress={() => void loadMachines()}
           />
         ) : (
           <>
             <CodespaceOptionPicker
-              label={gt("Machine", { $context: "cloud computer hardware type" })}
+              label={gt({ context: "cloud computer hardware type" })`Machine`}
               value={machine}
-              placeholder={gt("No machines available")}
+              placeholder={gt`No machines available`}
               disabled={busy || !machines.length}
               options={machines.map((entry) => ({ value: entry.name, label: entry.displayName }))}
               onSelect={setMachine}
             />
             <Button
               fullWidth
-              label={gt("Create Codespace")}
+              label={gt`Create Codespace`}
               disabled={busy || !canManage || !info?.eligible || !machine}
               onPress={() =>
                 Alert.alert(
-                  gt("Create Codespace"),
+                  gt`Create Codespace`,
                   dedicated
-                    ? gt(
-                        "Starts from GitHub’s default branch. GitHub compute and storage charges may apply.",
-                      )
-                    : gt("GitHub compute and storage charges may apply."),
+                    ? gt`Starts from GitHub’s default branch. GitHub compute and storage charges may apply.`
+                    : gt`GitHub compute and storage charges may apply.`,
                   [
-                    { text: gt("Cancel"), style: "cancel" },
-                    { text: gt("Create"), onPress: () => void create() },
+                    { text: gt`Cancel`, style: "cancel" },
+                    { text: gt`Create`, onPress: () => void create() },
                   ],
                 )
               }
             />
-            <Button label={gt("Cancel")} onPress={() => setMachines(null)} />
+            <Button label={gt`Cancel`} onPress={() => setMachines(null)} />
           </>
         ))}
       {feedback ? (
@@ -453,7 +448,7 @@ export function CodespacesPickerRows({
       ) : null}
       <Button
         fullWidth
-        label={gt("Refresh status")}
+        label={gt`Refresh status`}
         disabled={pending}
         onPress={() => {
           project.refresh();
@@ -527,7 +522,7 @@ function ComputerSettings({
     state.data?.authorization?.phase === "waiting";
   const failure = (result: Parameters<typeof squashAtomCommandFailure>[0]) => {
     const cause = squashAtomCommandFailure(result);
-    setError(cause instanceof Error ? cause.message : gt("Codespace request failed."));
+    setError(cause instanceof Error ? cause.message : gt`Codespace request failed.`);
   };
   const execute = async (input: CodespacesRunInput) => {
     setPending(true);
@@ -562,7 +557,7 @@ function ComputerSettings({
         ? editing.space.displayName || editing.space.name
         : editing.space.machine);
   return (
-    <SettingsSection title={gt("Codespaces · {label}", { label })}>
+    <SettingsSection title={gt`Codespaces · ${{ label }}`}>
       <View className="gap-4 p-4">
         <Text className="text-sm text-foreground-muted">
           <T>Create a blank Codespace here, then attach a project.</T>
@@ -574,7 +569,7 @@ function ComputerSettings({
         ) : null}
         <Button
           fullWidth
-          label={authorizing ? gt("Cancel GitHub sign-in") : gt("Sign in for Codespaces access")}
+          label={authorizing ? gt`Cancel GitHub sign-in` : gt`Sign in for Codespaces access`}
           disabled={pending || !canManage}
           onPress={async () => {
             setPending(true);
@@ -596,13 +591,11 @@ function ComputerSettings({
               </T>
             </Text>
             <Button
-              label={gt("Open {product}", { product: "GitHub" })}
+              label={gt`Open ${{ product: "GitHub" }}`}
               onPress={() =>
                 void Linking.openURL("https://github.com/login/device").catch(() =>
                   setError(
-                    gt("Open {url} and enter the code above.", {
-                      url: "https://github.com/login/device",
-                    }),
+                    gt`Open ${{ url: "https://github.com/login/device" }} and enter the code above.`,
                   ),
                 )
               }
@@ -614,7 +607,7 @@ function ComputerSettings({
         ) : null}
         <Button
           fullWidth
-          label={gt("New Codespace")}
+          label={gt`New Codespace`}
           disabled={busy || !canManage}
           onPress={async () => {
             setPending(true);
@@ -631,9 +624,9 @@ function ComputerSettings({
         {options ? (
           <View className="gap-3">
             <CodespaceOptionPicker
-              label={gt("Machine", { $context: "cloud computer hardware type" })}
+              label={gt({ context: "cloud computer hardware type" })`Machine`}
               value={machine}
-              placeholder={gt("No machines available")}
+              placeholder={gt`No machines available`}
               disabled={busy || !options.machines.length}
               options={options.machines.map((entry) => ({
                 value: entry.name,
@@ -649,15 +642,13 @@ function ComputerSettings({
             </Text>
             <Button
               fullWidth
-              label={gt("Create blank computer")}
+              label={gt`Create blank computer`}
               disabled={busy || !machine || !canManage}
               onPress={() =>
                 Alert.alert(
                   m(msg("Create blank computer?")),
                   m(
-                    msg("Uses {template}. GitHub compute and storage charges may apply.", {
-                      template: "github/codespaces-blank",
-                    }),
+                    msg`Uses ${{ template: "github/codespaces-blank" }}. GitHub compute and storage charges may apply.`,
                   ),
                   [
                     { text: m(msg("Cancel")), style: "cancel" },
@@ -676,7 +667,7 @@ function ComputerSettings({
                 )
               }
             />
-            <Button label={gt("Cancel")} onPress={() => setOptions(null)} />
+            <Button label={gt`Cancel`} onPress={() => setOptions(null)} />
           </View>
         ) : null}
         {inventory.data?.codespaces.map((space) => {
@@ -688,20 +679,17 @@ function ComputerSettings({
               </Text>
               <Text className="text-xs text-foreground-muted">
                 {managed?.connected
-                  ? gt("{state} · {machine} · Connected", {
-                      state: codespaceStateLabel(space.state, messages),
-                      machine: space.machine,
-                    })
+                  ? gt`${{ state: codespaceStateLabel(space.state, messages) }} · ${{ machine: space.machine }} · Connected`
                   : `${codespaceStateLabel(space.state, messages)} · ${space.machine}`}
               </Text>
               <View className="flex-row flex-wrap gap-2">
                 <Button
                   label={
                     space.state === "Shutdown"
-                      ? gt("Start", { $context: "button, starts a stopped cloud computer" })
+                      ? gt({ context: "button, starts a stopped cloud computer" })`Start`
                       : managed
-                        ? gt("Reconnect")
-                        : gt("Add computer")
+                        ? gt`Reconnect`
+                        : gt`Add computer`
                   }
                   disabled={busy || !canManage}
                   onPress={() =>
@@ -714,7 +702,7 @@ function ComputerSettings({
                 />
                 {space.state === "Available" && managed ? (
                   <Button
-                    label={gt("Stop", { $context: "button, stops a running cloud computer" })}
+                    label={gt({ context: "button, stops a running cloud computer" })`Stop`}
                     disabled={busy || !canManage}
                     onPress={() => {
                       const input = {
@@ -725,14 +713,12 @@ function ComputerSettings({
                       if (!managed.hostProjectId) void execute(input);
                       else
                         Alert.alert(
-                          gt("Stop Codespace?"),
-                          gt(
-                            "Finish active turns before stopping. GitHub keeps saved files and threads until the Codespace expires.",
-                          ),
+                          gt`Stop Codespace?`,
+                          gt`Finish active turns before stopping. GitHub keeps saved files and threads until the Codespace expires.`,
                           [
-                            { text: gt("Cancel"), style: "cancel" },
+                            { text: gt`Cancel`, style: "cancel" },
                             {
-                              text: gt("Stop computer"),
+                              text: gt`Stop computer`,
                               onPress: () => void execute({ ...input, force: true }),
                             },
                           ],
@@ -741,17 +727,17 @@ function ComputerSettings({
                   />
                 ) : null}
                 <Button
-                  label={gt("Rename")}
+                  label={gt`Rename`}
                   disabled={busy || !canManage}
                   onPress={() => void editComputer(space, "rename")}
                 />
                 <Button
-                  label={gt("Change machine")}
+                  label={gt`Change machine`}
                   disabled={busy || !canManage || space.state !== "Shutdown"}
                   onPress={() => void editComputer(space, "resize")}
                 />
                 <Button
-                  label={gt("Rebuild", { $context: "button, rebuilds a cloud computer" })}
+                  label={gt({ context: "button, rebuilds a cloud computer" })`Rebuild`}
                   disabled={busy || !canManage || (!managed && space.state !== "Shutdown")}
                   onPress={() =>
                     Alert.alert(
@@ -764,9 +750,7 @@ function ComputerSettings({
                       [
                         { text: m(msg("Cancel")), style: "cancel" },
                         {
-                          text: m(
-                            msg("Rebuild", { $context: "button, rebuilds a cloud computer" }),
-                          ),
+                          text: m(msg({ context: "button, rebuilds a cloud computer" })`Rebuild`),
                           onPress: () =>
                             void execute({
                               action: "rebuild",
@@ -780,19 +764,15 @@ function ComputerSettings({
                   }
                 />
                 <Button
-                  label={gt("Delete")}
+                  label={gt`Delete`}
                   tone="danger"
                   disabled={busy || !canManage}
                   onPress={() =>
                     Alert.alert(
                       m(msg("Delete computer?")),
                       managed?.hostProjectId
-                        ? gt(
-                            "GitHub permanently deletes this Codespace, including its threads and unpushed changes.",
-                          )
-                        : gt(
-                            "GitHub permanently deletes every project and unpushed change on this computer. Local history remains.",
-                          ),
+                        ? gt`GitHub permanently deletes this Codespace, including its threads and unpushed changes.`
+                        : gt`GitHub permanently deletes every project and unpushed change on this computer. Local history remains.`,
                       [
                         { text: m(msg("Cancel")), style: "cancel" },
                         {
@@ -814,20 +794,20 @@ function ComputerSettings({
               {editing?.space.name === space.name ? (
                 <View className="gap-3">
                   <Text className="text-sm font-t3-medium text-foreground">
-                    {editing.kind === "rename" ? gt("Rename computer") : gt("Change machine")}
+                    {editing.kind === "rename" ? gt`Rename computer` : gt`Change machine`}
                   </Text>
                   {editing.kind === "rename" ? (
                     <AppTextInput
-                      accessibilityLabel={gt("Computer name")}
+                      accessibilityLabel={gt`Computer name`}
                       value={editing.value}
                       editable={!busy && canManage}
                       onChangeText={(value) => setEditing({ ...editing, value })}
                     />
                   ) : (
                     <CodespaceOptionPicker
-                      label={gt("Machine", { $context: "cloud computer hardware type" })}
+                      label={gt({ context: "cloud computer hardware type" })`Machine`}
                       value={editing.value}
-                      placeholder={gt("Choose a machine")}
+                      placeholder={gt`Choose a machine`}
                       disabled={busy || !canManage}
                       options={
                         editing.options?.machines.map((entry) => ({
@@ -840,14 +820,12 @@ function ComputerSettings({
                   )}
                   <Text className="text-xs text-foreground-muted">
                     {editing.kind === "rename"
-                      ? gt("Update the name shown for this computer across all projects.")
-                      : gt(
-                          "The computer must stay stopped while changing its machine. This affects every project on it. GitHub compute and storage charges may change.",
-                        )}
+                      ? gt`Update the name shown for this computer across all projects.`
+                      : gt`The computer must stay stopped while changing its machine. This affects every project on it. GitHub compute and storage charges may change.`}
                   </Text>
                   <View className="flex-row gap-2">
                     <Button
-                      label={editing.kind === "rename" ? gt("Save name") : gt("Change machine")}
+                      label={editing.kind === "rename" ? gt`Save name` : gt`Change machine`}
                       disabled={busy || !canManage || !canSaveEdit}
                       onPress={() => {
                         if (!canSaveEdit) return;
@@ -861,7 +839,7 @@ function ComputerSettings({
                         });
                       }}
                     />
-                    <Button label={gt("Cancel")} onPress={() => setEditing(null)} />
+                    <Button label={gt`Cancel`} onPress={() => setEditing(null)} />
                   </View>
                 </View>
               ) : null}
@@ -879,9 +857,9 @@ function ComputerSettings({
         ) : null}
         {projects.length ? (
           <CodespaceOptionPicker
-            label={gt("Add or manage a project")}
+            label={gt`Add or manage a project`}
             value={projectId}
-            placeholder={gt("Choose a project")}
+            placeholder={gt`Choose a project`}
             disabled={!canManage}
             options={projects.map((project) => ({ value: project.id, label: project.title }))}
             onSelect={setProjectId}
@@ -904,7 +882,7 @@ function ComputerSettings({
               <T>Allow agents to manage billable Codespaces</T>
             </Text>
             <Switch
-              accessibilityLabel={gt("Allow agents to manage Codespaces")}
+              accessibilityLabel={gt`Allow agents to manage Codespaces`}
               value={state.data.configuration.agentAccessEnabled}
               disabled={busy || !canManage}
               onValueChange={async (enabled) => {
@@ -923,7 +901,7 @@ function ComputerSettings({
         ) : null}
         <Button
           fullWidth
-          label={gt("Refresh status")}
+          label={gt`Refresh status`}
           disabled={pending}
           onPress={() => {
             inventory.refresh();
@@ -939,13 +917,13 @@ function CodespacesLogHelp({ url }: { url: string | null }) {
   const gt = useGT();
   return url ? (
     <Button
-      label={gt("How to view creation logs")}
+      label={gt`How to view creation logs`}
       tone="text"
       onPress={() =>
         void Linking.openURL(url).catch(() =>
           Alert.alert(
             m(msg("Could not open log instructions")),
-            m(msg("Open {url} in your browser.", { url })),
+            m(msg`Open ${{ url }} in your browser.`),
           ),
         )
       }
@@ -1015,7 +993,7 @@ export function CodespacesSetupWarning({
     <View className="gap-2">
       <Text className="text-sm text-foreground-muted">{project.setupWarning}</Text>
       <Button
-        label={gt("Don't warn again for this project")}
+        label={gt`Don't warn again for this project`}
         disabled={pending || !canManage}
         onPress={async () => {
           setPending(true);

@@ -89,7 +89,7 @@ function useProjectCodespaces(
     const result = await pair({ environmentId, input: { name, remote: true } }).catch(() => null);
     if (result?._tag !== "Success") {
       const cause = result && squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Could not pair this Codespace."));
+      setError(cause instanceof Error ? cause.message : gt`Could not pair this Codespace.`);
     } else if (result.value.status === "tailscale-authorization") {
       setAuthorization({ name, url: result.value.authorizationUrl });
     } else {
@@ -100,9 +100,7 @@ function useProjectCodespaces(
       }).catch(() => null);
       if (registered?._tag !== "Success")
         setError(
-          gt(
-            "Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.",
-          ),
+          gt`Could not reach this Codespace. Connect this device to Tailscale, then try pairing again.`,
         );
     }
     setPending(false);
@@ -121,7 +119,7 @@ function useProjectCodespaces(
           });
     if (result._tag === "Failure") {
       const cause = squashAtomCommandFailure(result);
-      setError(cause instanceof Error ? cause.message : gt("Codespace request failed."));
+      setError(cause instanceof Error ? cause.message : gt`Codespace request failed.`);
     }
     setPending(false);
     project.refresh();
@@ -138,7 +136,7 @@ function useProjectCodespaces(
     setPending(false);
     if (result._tag === "Success") return result.value.machines;
     const cause = squashAtomCommandFailure(result);
-    setError(cause instanceof Error ? cause.message : gt("Could not load Codespace machines."));
+    setError(cause instanceof Error ? cause.message : gt`Could not load Codespace machines.`);
     return null;
   };
   const select = (name: string, stopped: boolean, reconnect = false) => {
@@ -157,7 +155,7 @@ function useProjectCodespaces(
       environmentId,
       input: { projectId, name: project.data?.name ?? null, dismissSetupWarning },
     });
-    if (result._tag === "Failure") setError(gt("Could not save setup notification preference."));
+    if (result._tag === "Failure") setError(gt`Could not save setup notification preference.`);
     setPending(false);
     project.refresh();
   };
@@ -235,10 +233,10 @@ export function CodespacesMenuItems({
             <span className="flex-1">{projectCodespaceLabel(host, model.hosts, messages)}</span>
             <span className="text-xs text-muted-foreground">
               {stopped
-                ? gt("Start Codespace")
+                ? gt`Start Codespace`
                 : !host.environmentId
-                  ? gt("Retry setup")
-                  : gt("Pair with Tailscale")}
+                  ? gt`Retry setup`
+                  : gt`Pair with Tailscale`}
             </span>
           </MenuItem>
         );
@@ -263,12 +261,12 @@ export function CodespacesMenuItems({
         >
           <span className="min-w-0 truncate">
             {model.project.data?.name === space.name
-              ? gt("{name} (selected)", { name: space.displayName || space.name })
+              ? gt`${{ name: space.displayName || space.name }} (selected)`
               : space.displayName || space.name}
           </span>
           <span className="text-xs text-muted-foreground">
             {space.state === "Shutdown"
-              ? gt("Start", { $context: "verb, starts a stopped cloud computer" })
+              ? gt({ context: "verb, starts a stopped cloud computer" })`Start`
               : codespaceStateLabel(space.state, messages)}
           </span>
         </MenuItem>
@@ -280,7 +278,7 @@ export function CodespacesMenuItems({
           onClick={() => void model.loadMachines(dedicated).then(setMachines)}
         >
           <PlusIcon className="size-3" />
-          {dedicated ? gt("Add GitHub Codespace") : gt("New Codespace")}
+          {dedicated ? gt`Add GitHub Codespace` : gt`New Codespace`}
         </MenuItem>
       ) : (
         <>
@@ -288,10 +286,8 @@ export function CodespacesMenuItems({
             <>
               <p className="max-w-64 px-2 py-1 text-xs text-muted-foreground">
                 {dedicated
-                  ? gt(
-                      "Starts from GitHub’s default branch. GitHub compute and storage charges may apply.",
-                    )
-                  : gt("GitHub compute and storage charges may apply.")}
+                  ? gt`Starts from GitHub’s default branch. GitHub compute and storage charges may apply.`
+                  : gt`GitHub compute and storage charges may apply.`}
               </p>
               <MenuItem
                 closeOnClick={false}
@@ -354,7 +350,7 @@ export function CodespacesMenuItems({
         </p>
       ) : model.busy ? (
         <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
-          {model.feedback?.label ?? gt("Connecting project…")}
+          {model.feedback?.label ?? gt`Connecting project…`}
         </p>
       ) : null}
       {model.feedback?.logHelpUrl ? (
@@ -459,12 +455,12 @@ export function ProjectCodespacesControl({
               }
             >
               {connected
-                ? gt("Paired to this device")
+                ? gt`Paired to this device`
                 : stopped
-                  ? gt("Start Codespace")
+                  ? gt`Start Codespace`
                   : !host.environmentId
-                    ? gt("Retry setup")
-                    : gt("Pair with Tailscale")}
+                    ? gt`Retry setup`
+                    : gt`Pair with Tailscale`}
             </Button>
           </div>
         );
@@ -496,7 +492,7 @@ export function ProjectCodespacesControl({
         ) : (
           <div className="space-y-2">
             <select
-              aria-label={gt("Codespace machine")}
+              aria-label={gt`Codespace machine`}
               value={machine}
               onChange={(event) => {
                 setMachine(event.target.value);
@@ -563,7 +559,7 @@ export function ProjectCodespacesControl({
           <div className="min-w-0 flex-1">
             <p className="break-words text-sm font-medium">
               {info?.name === space.name
-                ? gt("{name} (selected)", { name: space.displayName || space.name })
+                ? gt`${{ name: space.displayName || space.name }} (selected)`
                 : space.displayName || space.name}
             </p>
             <p className="text-xs text-muted-foreground">
@@ -577,10 +573,10 @@ export function ProjectCodespacesControl({
             onClick={() => model.select(space.name, space.state === "Shutdown", true)}
           >
             {space.state === "Shutdown"
-              ? gt("Start", { $context: "verb, starts a stopped cloud computer" })
+              ? gt({ context: "verb, starts a stopped cloud computer" })`Start`
               : info?.name === space.name && info.connected
-                ? gt("Reconnect")
-                : gt("Prepare project")}
+                ? gt`Reconnect`
+                : gt`Prepare project`}
           </Button>
         </div>
       ))}
@@ -653,7 +649,7 @@ function ProjectCloudSetupButton({
             );
           } else
             setError(
-              gt("Could not open a setup draft. Open a new thread for this project and retry."),
+              gt`Could not open a setup draft. Open a new thread for this project and retry.`,
             );
           setPending(false);
         }}
