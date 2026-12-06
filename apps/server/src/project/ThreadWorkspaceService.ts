@@ -21,7 +21,10 @@ import {
   OrchestratorDispatchError,
   threadHasUnfinishedWork,
 } from "../orchestration-v2/Orchestrator.ts";
-import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
+import {
+  CODESPACE_HOST_WORKSPACE_MOVE_MESSAGE,
+  userFacingDispatchErrorMessage,
+} from "../orchestration-v2/UserFacingErrors.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ManagedProjectFolders from "./ManagedProjectFolders.ts";
@@ -196,6 +199,9 @@ const make = Effect.gen(function* () {
       if (thread === null || thread.deletedAt !== null || thread.archivedAt !== null) {
         return yield* new ThreadWorkspaceError({ reason: "Thread is unavailable." });
       }
+      if (thread.codespaceName) {
+        return yield* new ThreadWorkspaceError({ reason: CODESPACE_HOST_WORKSPACE_MOVE_MESSAGE });
+      }
       if (
         thread.lineage.relationshipToParent === "subagent" ||
         thread.handoff?.state === "pending" ||
@@ -265,6 +271,7 @@ const make = Effect.gen(function* () {
             [...threads, ...archivedThreads].filter(
               (candidate) =>
                 candidate.worktreePath === null &&
+                !candidate.codespaceName &&
                 candidate.lineage.relationshipToParent !== "subagent",
             ),
           ),

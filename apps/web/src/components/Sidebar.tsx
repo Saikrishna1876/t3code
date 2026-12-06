@@ -2889,6 +2889,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 canShareWithGuestAtom(threadRef.environmentId),
               ),
               canMoveWorkspace:
+                !thread.codespaceName &&
                 thread.lineage.relationshipToParent !== "subagent" &&
                 threadCanStartHandoff(thread.handoff) &&
                 readCanMoveThreadWorkspace(threadRef.environmentId),

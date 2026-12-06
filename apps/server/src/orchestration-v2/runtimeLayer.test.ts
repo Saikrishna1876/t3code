@@ -11050,7 +11050,11 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
         workspaceRoot: SCRATCH_ROOT,
       });
     }
-    const createThread = (suffix: string, worktreePath: string) =>
+    const createThread = (
+      suffix: string,
+      worktreePath: string,
+      codespaceName: string | null = null,
+    ) =>
       orchestrator
         .dispatch({
           type: "thread.create",
@@ -11065,6 +11069,7 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
           interactionMode: "default",
           branch: null,
           worktreePath,
+          codespaceName,
         })
         .pipe(Effect.as(ThreadId.make(`promotion-${name}-${suffix}`)));
     return { folder, createThread };
@@ -11182,6 +11187,48 @@ it.layer(layerScratchPromotionTest)("turning a No project thread into a project"
 
       const error = yield* workspace.moveWorkspace({ threadId, target }).pipe(Effect.flip);
       assert.match(error.message, /Finish or stop/);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps a Codespace thread on its original workspace", () =>
+    Effect.gen(function* () {
+      const workspace = yield* ThreadWorkspaceService.ThreadWorkspaceService;
+      const projects = yield* ProjectService.ProjectService;
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const destination = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-codespace-move-",
+      });
+      const projectId = ProjectId.make("codespace-move-destination");
+      yield* projects.create({
+        commandId: CommandId.make("codespace-move-project"),
+        projectId,
+        title: "Host destination",
+        workspaceRoot: destination,
+      });
+      const { folder, createThread } = yield* setup("codespace-move");
+      const threadId = yield* createThread("remote", folder, "pinned-codespace");
+
+      const serviceError = yield* workspace
+        .moveWorkspace({ threadId, target: { type: "project", projectId } })
+        .pipe(Effect.flip);
+      assert.match(serviceError.message, /Codespace/);
+      const dispatchError = yield* orchestrator
+        .dispatch({
+          type: "thread.workspace.move",
+          commandId: CommandId.make("codespace-move-direct"),
+          threadId,
+          projectId,
+          worktreePath: null,
+          expectedProjectId: SCRATCH_PROJECT_ID,
+          expectedWorktreePath: folder,
+        })
+        .pipe(Effect.flip);
+      assert.propertyVal(dispatchError, "cause", serviceError.message);
+      const shell = yield* shellOf(threadId);
+      assert.equal(shell?.projectId, SCRATCH_PROJECT_ID);
+      assert.equal(shell?.worktreePath, folder);
+      assert.equal(shell?.codespaceName, "pinned-codespace");
     }).pipe(Effect.scoped),
   );
 

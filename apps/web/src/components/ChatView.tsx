@@ -1355,6 +1355,7 @@ export default function ChatView(props: ChatViewProps) {
             canMoveWorkspace &&
             canOperateThread &&
             activeThreadShell?.archivedAt === null &&
+            !activeThreadShell.codespaceName &&
             activeThreadShell.lineage.relationshipToParent !== "subagent" &&
             threadCanStartHandoff(activeThreadShell.handoff),
         }

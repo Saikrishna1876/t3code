@@ -156,6 +156,7 @@ export function useThreadActionMenu(input: {
       snoozePresets,
       canShareWithGuest,
       canMoveWorkspace:
+        !thread.codespaceName &&
         thread.lineage.relationshipToParent !== "subagent" &&
         threadCanStartHandoff(thread.handoff) &&
         readCanMoveThreadWorkspace(threadRef.environmentId),

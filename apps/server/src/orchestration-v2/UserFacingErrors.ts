@@ -2,6 +2,9 @@ import { PROVIDER_DISPLAY_NAMES, type ProviderDriverKind } from "@t3tools/contra
 import * as Predicate from "effect/Predicate";
 import * as SqlError from "effect/sql/SqlError";
 
+export const CODESPACE_HOST_WORKSPACE_MOVE_MESSAGE =
+  "This thread is pinned to a Codespace and cannot move to a host folder.";
+
 const GENERIC_ERROR_PREFIXES = [
   "Failed to dispatch orchestration V2 command",
   "Failed to dispatch orchestration command ",
