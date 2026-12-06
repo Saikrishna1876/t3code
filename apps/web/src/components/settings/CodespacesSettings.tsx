@@ -117,7 +117,7 @@ function CodespacesComputerSettings({
   };
   const failure = (result: Parameters<typeof squashAtomCommandFailure>[0]) => {
     const cause = squashAtomCommandFailure(result);
-    setError(cause instanceof Error ? cause.message : gt("Codespace request failed."));
+    setError(cause instanceof Error ? cause.message : gt`Codespace request failed.`);
   };
   const execute = async (input: CodespacesRunInput) => {
     setPending(true);
@@ -170,7 +170,7 @@ function CodespacesComputerSettings({
         <Tooltip>
           <TooltipTrigger
             render={
-              <Button size="icon-micro" variant="ghost-muted" aria-label={gt("About Codespaces")} />
+              <Button size="icon-micro" variant="ghost-muted" aria-label={gt`About Codespaces`} />
             }
           >
             <InfoIcon />
@@ -185,8 +185,8 @@ function CodespacesComputerSettings({
           <Button
             size="icon-sm"
             variant="ghost-muted"
-            aria-label={gt("Refresh status")}
-            title={gt("Refresh status")}
+            aria-label={gt`Refresh status`}
+            title={gt`Refresh status`}
             disabled={pending}
             onClick={refresh}
           >
@@ -195,10 +195,8 @@ function CodespacesComputerSettings({
           <Button
             size="sm"
             variant="outline"
-            aria-label={
-              authorizing ? gt("Cancel GitHub sign-in") : gt("Sign in for Codespaces access")
-            }
-            title={authorizing ? gt("Cancel GitHub sign-in") : gt("Sign in for Codespaces access")}
+            aria-label={authorizing ? gt`Cancel GitHub sign-in` : gt`Sign in for Codespaces access`}
+            title={authorizing ? gt`Cancel GitHub sign-in` : gt`Sign in for Codespaces access`}
             disabled={pending || !canManage}
             onClick={async () => {
               setPending(true);
@@ -214,12 +212,12 @@ function CodespacesComputerSettings({
           >
             {authorizing ? <XIcon /> : <LogInIcon />}
             <span className="hidden sm:inline">
-              {authorizing ? gt("Cancel sign-in") : gt("Sign in")}
+              {authorizing ? gt`Cancel sign-in` : gt`Sign in`}
             </span>
           </Button>
           <Button
             size="sm"
-            aria-label={gt("New Codespace")}
+            aria-label={gt`New Codespace`}
             disabled={busy || !canManage}
             onClick={() => void setup()}
           >
@@ -252,9 +250,7 @@ function CodespacesComputerSettings({
                 .shell.openExternal("https://github.com/login/device")
                 .catch(() =>
                   setError(
-                    gt("Open {url} and enter the code above.", {
-                      url: "https://github.com/login/device",
-                    }),
+                    gt`Open ${{ url: "https://github.com/login/device" }} and enter the code above.`,
                   ),
                 )
             }
@@ -275,7 +271,7 @@ function CodespacesComputerSettings({
             <Input
               value={displayName}
               onValueChange={setDisplayName}
-              placeholder={gt("Optional name")}
+              placeholder={gt`Optional name`}
             />
           </label>
           <div className="grid gap-1.5 text-sm">
@@ -291,7 +287,7 @@ function CodespacesComputerSettings({
               }))}
             >
               <SelectTrigger id={formId + "-machine"}>
-                <SelectValue placeholder={gt("No machines available")} />
+                <SelectValue placeholder={gt`No machines available`} />
               </SelectTrigger>
               <SelectPopup>
                 {options.machines.map((entry) => (
@@ -348,14 +344,8 @@ function CodespacesComputerSettings({
                   />
                   <span className="break-words">
                     {managed?.connected
-                      ? gt("{state} · Connected · {machine}", {
-                          state: codespaceStateLabel(space.state, messages),
-                          machine: space.machine,
-                        })
-                      : gt("{state} · {machine}", {
-                          state: codespaceStateLabel(space.state, messages),
-                          machine: space.machine,
-                        })}
+                      ? gt`${{ state: codespaceStateLabel(space.state, messages) }} · Connected · ${{ machine: space.machine }}`
+                      : gt`${{ state: codespaceStateLabel(space.state, messages) }} · ${{ machine: space.machine }}`}
                   </span>
                 </p>
               </div>
@@ -374,17 +364,17 @@ function CodespacesComputerSettings({
                 >
                   <Repeat2Icon />
                   {space.state === "Shutdown"
-                    ? gt("Start", { $context: "verb, starts a stopped cloud computer" })
+                    ? gt({ context: "verb, starts a stopped cloud computer" })`Start`
                     : managed
-                      ? gt("Reconnect")
-                      : gt("Add computer")}
+                      ? gt`Reconnect`
+                      : gt`Add computer`}
                 </Button>
                 {space.state === "Available" && managed ? (
                   <Button
                     size="icon-sm"
                     variant="outline"
-                    aria-label={gt("Stop {name}", { name: space.displayName || space.name })}
-                    title={gt("Stop computer")}
+                    aria-label={gt`Stop ${{ name: space.displayName || space.name }}`}
+                    title={gt`Stop computer`}
                     disabled={busy || !canManage}
                     onClick={() => {
                       const input = {
@@ -402,7 +392,7 @@ function CodespacesComputerSettings({
                 <Button
                   size="sm"
                   variant="outline"
-                  aria-label={gt("Rename {name}", { name: space.displayName || space.name })}
+                  aria-label={gt`Rename ${{ name: space.displayName || space.name }}`}
                   disabled={busy || !canManage}
                   onClick={() => void editComputer(space, "rename")}
                 >
@@ -411,13 +401,11 @@ function CodespacesComputerSettings({
                 <Button
                   size="sm"
                   variant="outline"
-                  aria-label={gt("Change machine for {name}", {
-                    name: space.displayName || space.name,
-                  })}
+                  aria-label={gt`Change machine for ${{ name: space.displayName || space.name }}`}
                   title={
                     space.state === "Shutdown"
-                      ? gt("Change machine")
-                      : gt("Stop computer before changing its machine")
+                      ? gt`Change machine`
+                      : gt`Stop computer before changing its machine`
                   }
                   disabled={busy || !canManage || space.state !== "Shutdown"}
                   onClick={() => void editComputer(space, "resize")}
@@ -427,7 +415,7 @@ function CodespacesComputerSettings({
                 <Button
                   size="sm"
                   variant="outline"
-                  aria-label={gt("Rebuild {name}", { name: space.displayName || space.name })}
+                  aria-label={gt`Rebuild ${{ name: space.displayName || space.name }}`}
                   disabled={busy || !canManage || (!managed && space.state !== "Shutdown")}
                   onClick={() =>
                     setConfirmation({
@@ -443,8 +431,8 @@ function CodespacesComputerSettings({
                 <Button
                   size="icon-sm"
                   variant="ghost-destructive"
-                  aria-label={gt("Delete {name}", { name: space.displayName || space.name })}
-                  title={gt("Delete computer")}
+                  aria-label={gt`Delete ${{ name: space.displayName || space.name }}`}
+                  title={gt`Delete computer`}
                   disabled={busy || !canManage}
                   onClick={() =>
                     setConfirmation({
@@ -489,7 +477,7 @@ function CodespacesComputerSettings({
               items={projects.map((project) => ({ value: project.id, label: project.title }))}
             >
               <SelectTrigger id={formId + "-project"}>
-                <SelectValue placeholder={gt("Choose a project")} />
+                <SelectValue placeholder={gt`Choose a project`} />
               </SelectTrigger>
               <SelectPopup>
                 {projects.map((project) => (
@@ -530,39 +518,29 @@ function CodespacesComputerSettings({
           <DialogHeader>
             <DialogTitle>
               {confirmation?.action === "delete"
-                ? gt("Delete computer?")
+                ? gt`Delete computer?`
                 : confirmation?.action === "rebuild"
-                  ? gt("Rebuild computer?")
+                  ? gt`Rebuild computer?`
                   : confirmation?.action === "stop"
-                    ? gt("Stop Codespace?")
-                    : gt("Create blank computer?")}
+                    ? gt`Stop Codespace?`
+                    : gt`Create blank computer?`}
             </DialogTitle>
             <DialogDescription>
               {confirmation?.action === "stop"
-                ? gt(
-                    "Finish active turns before stopping. GitHub keeps saved files and threads until the Codespace expires.",
-                  )
+                ? gt`Finish active turns before stopping. GitHub keeps saved files and threads until the Codespace expires.`
                 : confirmation?.action === "delete" && confirmation.force
-                  ? gt(
-                      "GitHub permanently deletes this Codespace, including its threads and unpushed changes.",
-                    )
+                  ? gt`GitHub permanently deletes this Codespace, including its threads and unpushed changes.`
                   : confirmation?.action === "delete"
-                    ? gt(
-                        "GitHub permanently deletes every project and unpushed change on this computer. Local thread history remains.",
-                      )
+                    ? gt`GitHub permanently deletes every project and unpushed change on this computer. Local thread history remains.`
                     : confirmation?.action === "rebuild"
-                      ? gt(
-                          "Finish or stop active turns first. Rebuilding affects every project on this computer and may reset installed tools. GitHub compute and storage charges may apply.",
-                        )
-                      : gt(
-                          "GitHub compute and storage charges may apply. You can attach a project after creation.",
-                        )}
+                      ? gt`Finish or stop active turns first. Rebuilding affects every project on this computer and may reset installed tools. GitHub compute and storage charges may apply.`
+                      : gt`GitHub compute and storage charges may apply. You can attach a project after creation.`}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <p className="text-sm">
               {confirmation?.action === "create"
-                ? gt("Template: {template}", { template: "github/codespaces-blank" })
+                ? gt`Template: ${{ template: "github/codespaces-blank" }}`
                 : confirmation?.name}
             </p>
           </DialogPanel>
@@ -578,12 +556,12 @@ function CodespacesComputerSettings({
               }}
             >
               {confirmation?.action === "delete"
-                ? gt("Delete computer")
+                ? gt`Delete computer`
                 : confirmation?.action === "rebuild"
-                  ? gt("Rebuild computer")
+                  ? gt`Rebuild computer`
                   : confirmation?.action === "stop"
-                    ? gt("Stop computer")
-                    : gt("Create computer")}
+                    ? gt`Stop computer`
+                    : gt`Create computer`}
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -597,14 +575,12 @@ function CodespacesComputerSettings({
         <DialogPopup>
           <DialogHeader>
             <DialogTitle>
-              {editing?.kind === "rename" ? gt("Rename computer") : gt("Change machine")}
+              {editing?.kind === "rename" ? gt`Rename computer` : gt`Change machine`}
             </DialogTitle>
             <DialogDescription>
               {editing?.kind === "rename"
-                ? gt("Update the name shown for this computer across all projects.")
-                : gt(
-                    "The computer must stay stopped while changing its machine. This affects every project on it. GitHub compute and storage charges may change.",
-                  )}
+                ? gt`Update the name shown for this computer across all projects.`
+                : gt`The computer must stay stopped while changing its machine. This affects every project on it. GitHub compute and storage charges may change.`}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -632,7 +608,7 @@ function CodespacesComputerSettings({
                   }
                 >
                   <SelectTrigger id={formId + "-edit-machine"}>
-                    <SelectValue placeholder={gt("Choose a machine")} />
+                    <SelectValue placeholder={gt`Choose a machine`} />
                   </SelectTrigger>
                   <SelectPopup>
                     {editing.options?.machines.map((entry) => (
@@ -663,7 +639,7 @@ function CodespacesComputerSettings({
                 });
               }}
             >
-              {editing?.kind === "rename" ? gt("Save name") : gt("Change machine")}
+              {editing?.kind === "rename" ? gt`Save name` : gt`Change machine`}
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -703,11 +679,11 @@ function CodespacesAgentAccess({
       if (result._tag === "Failure") {
         setOptimisticValue(null);
         const cause = squashAtomCommandFailure(result);
-        setError(cause instanceof Error ? cause.message : gt("Could not update agent access."));
+        setError(cause instanceof Error ? cause.message : gt`Could not update agent access.`);
       }
     } catch (cause) {
       setOptimisticValue(null);
-      setError(cause instanceof Error ? cause.message : gt("Could not update agent access."));
+      setError(cause instanceof Error ? cause.message : gt`Could not update agent access.`);
     }
     setSaving(false);
   };
@@ -742,7 +718,7 @@ function CodespacesAgentAccess({
             : "sr-only"
         }
       >
-        {saving ? gt("Saving…") : error}
+        {saving ? gt`Saving…` : error}
       </p>
     </div>
   );

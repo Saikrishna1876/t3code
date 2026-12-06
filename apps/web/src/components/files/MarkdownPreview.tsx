@@ -149,7 +149,7 @@ export function MarkdownPreview({
       <ThreadFindBar
         navigationId={navigationId}
         settled={matches.query === findQuery}
-        label={gt("Find in file")}
+        label={gt`Find in file`}
         open={open}
         query={query}
         matchCount={matchCount}

@@ -85,7 +85,7 @@ const QUEUE_READ_ACTIONS = ["list", "read"] as const;
 const QueueTool = Tool.make("t3_queue", {
   ...commandTool,
   description:
-    "Queue for threadId or here. list: order/cursor/limit; read: 16000 chars; edit keeps attachments; cancel; reorder before beforeRunId (null=end); promote_to_steer uses active targetRunId. Needs queued run.",
+    "Queue: list(order,cursor,limit), read ≤16K chars, edit keeps attachments, cancel, reorder beforeRunId(null=end), promote_to_steer active targetRunId. Queued only.",
   parameters: Schema.Struct({
     action: Schema.Literals([
       ...QUEUE_READ_ACTIONS,

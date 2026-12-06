@@ -27,7 +27,7 @@ const WorktreeToolFailure = Schema.Union([WorktreeMcpFailure, OrchestratorMcpFai
 
 const WorktreeHandoffTool = Tool.make("t3_worktree_handoff", {
   description:
-    "Move THIS thread to new worktree/branch; runs setup by default. Separate agent: t3_thread_launch workspaceStrategy. Call last; ends session. continuationPrompt starts next turn; omitted waits. Survives deletion. Fails if already attached.",
+    "Move thread to worktree, setup default. Separate agent: t3_thread_launch workspaceStrategy. Call last; ends session. continuationPrompt starts next turn, else waits. Survives deletion. Fails if attached.",
   parameters: WorktreeMcpHandoffInput,
   success: WorktreeMcpHandoffResult,
   failure: WorktreeToolFailure,

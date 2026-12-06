@@ -10,6 +10,10 @@ import { moveDraftToProject } from "./moveDraftToProject";
 const destinationWorkspace = vi.hoisted(() => ({
   read: null as Promise<{ envMode?: "local" | "worktree" }> | null,
 }));
+const voiceInput = vi.hoisted(() => ({ ownerKey: null as string | null }));
+vi.mock("../speech/voiceInputSession", () => ({
+  hasActiveVoiceInput: (ownerKey: string) => voiceInput.ownerKey === ownerKey,
+}));
 vi.mock("./retargetDraftWorkspace", () => ({
   retargetDraftWorkspace: () => destinationWorkspace.read ?? Promise.resolve({}),
 }));
@@ -38,6 +42,7 @@ const addedRef = scopeProjectRef(environmentId, added.id);
 
 beforeEach(() => {
   destinationWorkspace.read = null;
+  voiceInput.ownerKey = null;
   useComposerDraftStore.setState({
     draftsByThreadKey: {},
     draftThreadsByThreadKey: {},

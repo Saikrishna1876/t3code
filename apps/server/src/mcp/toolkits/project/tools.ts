@@ -21,17 +21,21 @@ import {
   OrchestratorMcpFailure,
   SourceControlCloneRepositoryInput,
   SourceControlCloneRepositoryResult,
+  OrchestratorMcpThreadImportInput,
+  OrchestratorMcpThreadImportResult,
 } from "@t3tools/contracts";
 import * as FileSystem from "effect/FileSystem";
 import * as DocumentText from "../../../provider/DocumentText.ts";
 import * as ServerConfig from "../../../config.ts";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../../../serverSettings.ts";
+import * as ThreadImportService from "../../../orchestration-v2/ThreadImportService.ts";
+import * as HandoffImport from "../../../peer/handoff/HandoffImport.ts";
 import * as ThreadLaunchService from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import * as ManagedProjectFolders from "../../../project/ManagedProjectFolders.ts";
@@ -80,7 +84,7 @@ const ProjectReadTool = Tool.make("t3_project_read", {
 const ProjectCreateTool = Tool.make("t3_project_create", {
   ...shared,
   description:
-    "Register workspaceRoot (new if createWorkspaceRootIfMissing); reject duplicates. Without root, init Git repo from title with README, icon, commit. Clone with t3_project_clone first.",
+    "Register workspaceRoot; optional create; reject duplicates. Omit root: init titled Git repo, README/icon/commit. Clone via t3_project_clone.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     ...ProjectCreatePayload.fields,
@@ -131,7 +135,7 @@ const ProjectCloneTool = Tool.make("t3_project_clone", {
 const ThreadLaunchTool = Tool.make("t3_thread_launch", {
   ...shared,
   description:
-    "Create and bind top-level thread. Task in message. Omitted project/model/modes inherit. Outside a thread require projectId or scratch. Modes cannot exceed yours. Retry clientRequestId. Follow via t3_thread_read or t3_thread_wait. Cite verbatim link.",
+    "Launch top-level thread with message. Inherit project/model/modes. Outside thread: projectId or scratch. Modes ≤ yours. Retry clientRequestId. Read/wait via t3_thread_*. Cite link.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     projectId: Schema.optional(ProjectId),
@@ -149,7 +153,7 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
     workspaceStrategy: Schema.optional(
       OrchestrationV2ThreadLaunchWorkspaceStrategy.annotate({
         description:
-          "'worktree': new checkout from `baseRef`; honor requested base. Independent work: default `remote/branch`, `startFromOrigin:true`; without remote: local default. Dependent/stacked work or required unpublished commits: local base, `startFromOrigin:false`. 'existing_worktree': bind project `worktreePath`. 'root', default: project checkout, not yours. Uncommitted edits stay behind.",
+          "worktree honors baseRef. Independent: default remote/branch with startFromOrigin:true, or local default. Dependent/stacked/unpublished: local base, startFromOrigin:false. existing_worktree binds worktreePath. root=project checkout (default). Uncommitted edits stay behind.",
       }),
     ),
     message: Schema.optional(
@@ -193,8 +197,29 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
   .annotate(Tool.Destructive, true)
   .annotate(Tool.OpenWorld, true);
 
+const ThreadImportTool = Tool.make("t3_thread_import", {
+  ...shared,
+  description:
+    "Continue a handoff here. messages are history; continuationPrompt starts the run. Retry same source returns same thread.",
+  parameters: OrchestratorMcpThreadImportInput,
+  success: OrchestratorMcpThreadImportResult,
+  dependencies: [
+    ...shared.dependencies,
+    ThreadImportService.ThreadImportService,
+    ProviderRegistry.ProviderRegistry,
+    HandoffImport.HandoffImport,
+    GitVcsDriver.GitVcsDriver,
+    FileSystem.FileSystem,
+  ],
+})
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.Idempotent, true)
+  // A linked environment's handoff calls this; nothing else is offered it.
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.linkedCallersOnly);
+
 export const ProjectToolkit = Toolkit.make(
   ThreadLaunchTool,
+  ThreadImportTool,
   ProjectListTool,
   ProjectReadTool,
   ProjectCreateTool,

@@ -4,8 +4,7 @@ import type {
   CodespacesSnapshot,
   ProjectId,
 } from "@t3tools/contracts";
-import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import { mFallback, msg, type M } from "gt-i18n";
 
 export function projectCodespaceNames(
   snapshot: CodespacesSnapshot | null,
@@ -38,10 +37,10 @@ export function projectCodespaceHosts(
 export function projectCodespaceLabel(
   host: CodespacesManagedEnvironment,
   peers: readonly CodespacesManagedEnvironment[],
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ) {
   return peers.length > 1 && host.hostNumber
-    ? resolve(msg("GitHub Codespace {number}", { number: host.hostNumber }))
+    ? resolve(msg`GitHub Codespace ${{ number: host.hostNumber }}`)
     : resolve(msg("GitHub Codespace"));
 }
 
@@ -49,7 +48,7 @@ export function projectCodespaceLabel(
 export function codespacesProjectSendBlockReason(
   capabilities: { readonly codespaces?: boolean } | null | undefined,
   query: { data: unknown | null; error: string | null; isPending: boolean },
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): string | null {
   const checking = () => resolve(msg("Checking execution location"));
   if (capabilities == null) return checking();
@@ -110,7 +109,7 @@ const codespacesStages: Record<string, { label: string; description: string }> =
 /** Copy follows persisted lifecycle stages; it never estimates progress. */
 export function codespacesOperationPresentation(
   operation: CodespacesOperation,
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ) {
   if (operation.status === "failed")
     return {
@@ -164,28 +163,28 @@ export function codespacesOperationPresentation(
   };
 }
 
-export function codespaceStateLabel(state: string | undefined, resolve: MFunctionType = mFallback) {
+export function codespaceStateLabel(state: string | undefined, resolve: M = mFallback) {
   switch (state) {
     case "Available":
-      return resolve(msg("Running", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Running`);
     case "Shutdown":
-      return resolve(msg("Stopped", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Stopped`);
     case "ShuttingDown":
-      return resolve(msg("Stopping", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Stopping`);
     case "Starting":
-      return resolve(msg("Starting", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Starting`);
     case "Created":
     case "Queued":
     case "Provisioning":
-      return resolve(msg("Preparing", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Preparing`);
     case "Rebuilding":
-      return resolve(msg("Rebuilding", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Rebuilding`);
     case "Unavailable":
-      return resolve(msg("Unavailable", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Unavailable`);
     case "Failed":
-      return resolve(msg("Needs attention", { $context: "GitHub Codespace state" }));
+      return resolve(msg({ context: "GitHub Codespace state" })`Needs attention`);
     default:
-      return state ?? resolve(msg("Disconnected", { $context: "GitHub Codespace state" }));
+      return state ?? resolve(msg({ context: "GitHub Codespace state" })`Disconnected`);
   }
 }
 

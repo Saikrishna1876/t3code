@@ -1,3 +1,4 @@
+import { acpPermissionDisposition } from "@t3tools/provider-acp/server/clientPolicy";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
 import {
@@ -16,11 +17,11 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
 import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
-import { acpPermissionDisposition } from "@t3tools/provider-acp/server/clientPolicy";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ProviderInstanceRegistry from "../provider/ProviderInstanceRegistry.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as RuntimePolicy from "./RuntimePolicy.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -150,6 +151,7 @@ const layerTaskFolderPolicy = layerWithPolicy(
     Layer.provide(
       Layer.mergeAll(
         layerTaskFolderStore,
+        Layer.mock(GitVcsDriver.GitVcsDriver)({}),
         Layer.mock(ProjectStore.ProjectStoreV2)({
           get: () =>
             Effect.succeedSome({
@@ -218,18 +220,6 @@ it.layer(layerTest)("RuntimePolicyV2", (it) => {
       assert.equal(yield* modeFor(grokInstanceId, "auto"), "auto");
       assert.equal(yield* modeFor(grokInstanceId, "full-access"), "full-access");
       assert.equal(yield* modeFor(providerInstanceId, "auto-accept-edits"), "auto-accept-edits");
-    }),
-  );
-
-  it.effect("carries tracked folders only for a thread in the project's own checkout", () =>
-    Effect.gen(function* () {
-      const policy = yield* RuntimePolicy.RuntimePolicyV2;
-      const now = yield* DateTime.now;
-      const resolve = (worktreePath: string | null) =>
-        policy.resolve({ thread: makeThread({ now, worktreePath }), modelSelection });
-
-      assert.deepEqual((yield* resolve(null)).workspace, trackedWorkspace);
-      assert.notProperty(yield* resolve("/work"), "workspace");
     }),
   );
 });

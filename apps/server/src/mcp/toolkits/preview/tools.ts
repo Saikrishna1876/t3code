@@ -59,7 +59,7 @@ const readonlyBrowserTool = <T extends Tool.Any>(tool: T): T =>
 
 const PreviewStatusTool = Tool.make("preview_status", {
   description:
-    "List tabs. preview_* only for runtime='server'; local desktop tabs unreachable here.",
+    "Tab state, thread tabs, login profiles. tabId:null → preview_open. Read any; act on yours/unclaimed outside human control.",
   parameters: PreviewAutomationTabTargetInput,
   success: PreviewAutomationStatus,
   failure: PreviewToolFailure,
@@ -77,7 +77,7 @@ const EnvironmentPortTarget = BrowserNavigationTarget.members[1];
 const PreviewOpenTool = browserTool(
   Tool.make("preview_open", {
     description:
-      "Open/show tab. Dev server: target; website: url. open=false background. Reuse unless tabId or reuseExistingTab=false. Parallel children set false, use returned tabId.",
+      "Open tab: target dev server or url website. open=false background. Reuse unless tabId or reuseExistingTab=false. Parallel children set false, use returned tabId.",
     parameters: PreviewAutomationOpenInput.mapFields(
       (fields) => ({ ...fields, target: Schema.optional(EnvironmentPortTarget) }),
       { unsafePreserveChecks: true },
@@ -93,7 +93,7 @@ const PreviewOpenTool = browserTool(
 const PreviewDialogTool = browserTool(
   Tool.make("preview_dialog", {
     description:
-      "Accept/dismiss dialog from preview_status; promptText for prompts. Own/unclaimed tab.",
+      "Answer preview_status dialogs; prompts use promptText. HTTP sign-in user-only; dismiss by authChallengeId.",
     parameters: PreviewAutomationDialogInput,
     success: PreviewAutomationStatus,
     failure: PreviewToolFailure,
@@ -142,7 +142,7 @@ const PreviewSetAppearanceTool = safeBrowserTool(
 export const PreviewSnapshotTool = safeBrowserTool(
   Tool.make("preview_snapshot", {
     description:
-      "Requested browser work only. Accessibility refs (incl. frames): locator='aria-ref=<ref>'; expire on navigation/snapshot. State/elements/diagnostics, text ~20 KB. save=true yields PNG; embed ![alt](screenshotPath).",
+      "Requested browser work only. aria-ref incl. frames expires on navigation/snapshot. Text ~20 KB. save=true PNG; embed ![alt](screenshotPath).",
     parameters: Schema.Struct({
       ...PreviewAutomationTabTargetInput.fields,
       includeImage: Schema.optional(
@@ -187,7 +187,7 @@ export const PreviewEvaluateResult = Schema.Struct({
 const PreviewEvaluateTool = browserTool(
   Tool.make("preview_evaluate", {
     description:
-      "Run page JS (may mutate), value ≤64 KB. Own/unclaimed tab. Human tabs: preview_snapshot. User authorization for writes; show via html_render.",
+      "Page JS may mutate, result ≤64 KB. Own/unclaimed tab; human tabs use preview_snapshot. Writes need authorization; show via html_render.",
     parameters: PreviewAutomationEvaluateInput,
     success: PreviewEvaluateResult,
     failure: PreviewToolFailure,
@@ -209,7 +209,11 @@ const PreviewRecordingStartTool = safeBrowserTool(
   Tool.make("preview_recording_start", {
     description: "Start recording the chosen tab.",
     parameters: PreviewAutomationTabTargetInput,
-    success: Schema.Struct({ ...PreviewAutomationRecordingStatus.fields, ...presentationFields }),
+    success: Schema.Struct({
+      ...PreviewAutomationRecordingStatus.fields,
+      maxSizeBytes: Schema.Int,
+      ...presentationFields,
+    }),
     failure: PreviewToolFailure,
     dependencies,
   }).annotate(Tool.Title, "Start browser recording"),
