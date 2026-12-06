@@ -397,6 +397,7 @@ const threadId = ThreadId.make("thread:laptop-login");
 const createThread = (
   laptopEnv: Effect.Success<ReturnType<typeof makeLaptop>>,
   laptopRepo: string,
+  codespaceName: string | null = null,
 ) =>
   laptopEnv.orchestrator.dispatch({
     type: "thread.create",
@@ -411,6 +412,7 @@ const createThread = (
     interactionMode: "default",
     branch: null,
     worktreePath: laptopRepo,
+    codespaceName,
   });
 
 const seedThread = (laptopEnv: Effect.Success<ReturnType<typeof makeLaptop>>, laptopRepo: string) =>
@@ -510,6 +512,28 @@ it.live("finishes the original thread move after disconnecting during packaging"
         ({ thread }) => thread.handoff?.state === "departed",
       );
       expect(after.thread.handoff?.handoffId).toBe(source.thread.handoff?.handoffId);
+    }),
+  ).pipe(Effect.provide(layerTestHost)),
+);
+
+it.live("refuses a linked-machine handoff for a Codespace thread", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const { laptopRepo } = yield* makeRepos;
+      const turns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const a = yield* makeLaptop(laptopRepo, turns);
+      yield* createThread(a, laptopRepo, "pinned-codespace");
+
+      const optionsError = yield* a.handoff.options(threadId).pipe(Effect.flip);
+      expect(optionsError.reason).toBe("refused");
+      expect(optionsError.message).toContain("pinned to a Codespace");
+      const startError = yield* a.handoff
+        .start({ threadId, environmentId: box.environmentId })
+        .pipe(Effect.flip);
+      expect(startError.message).toBe(optionsError.message);
+      const { thread } = yield* a.orchestrator.getThreadProjection(threadId);
+      expect(thread.handoff).toBeUndefined();
+      expect(thread.codespaceName).toBe("pinned-codespace");
     }),
   ).pipe(Effect.provide(layerTestHost)),
 );

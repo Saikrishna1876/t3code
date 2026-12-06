@@ -161,7 +161,9 @@ export function useThreadActionMenu(input: {
         threadCanStartHandoff(thread.handoff) &&
         readCanMoveThreadWorkspace(threadRef.environmentId),
       canContinueElsewhere:
-        threadCanStartHandoff(thread.handoff) && readCanMoveThreads(threadRef.environmentId),
+        !thread.codespaceName &&
+        threadCanStartHandoff(thread.handoff) &&
+        readCanMoveThreads(threadRef.environmentId),
       canTurnIntoProject: canTurnThreadIntoProject(threadRef),
     });
     const run = async (action: ThreadActionMenuId) => {

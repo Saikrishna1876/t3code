@@ -594,12 +594,14 @@ function ThreadListRowView(props: ThreadRowData) {
     );
     const canMoveWorkspace =
       moveWorkspacePermitted &&
+      !thread.codespaceName &&
       config?.environment.capabilities.threadWorkspaceMoves === true &&
       thread.lineage.relationshipToParent !== "subagent" &&
       threadCanStartHandoff(thread.handoff) &&
       thread.archivedAt === null;
     const canContinueElsewhere =
       handoffPermitted &&
+      !thread.codespaceName &&
       offersLinkedEnvironments(config) &&
       thread.handoff?.state !== "departed" &&
       thread.handoff?.state !== "departing";

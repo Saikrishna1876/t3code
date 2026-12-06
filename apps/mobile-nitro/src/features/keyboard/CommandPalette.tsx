@@ -497,6 +497,7 @@ function CommandPaletteContent() {
       if (
         canMoveWorkspace &&
         activeThread != null &&
+        !activeThread.codespaceName &&
         activeThread.lineage.relationshipToParent !== "subagent" &&
         threadCanStartHandoff(activeThread.handoff) &&
         threadRuntimeCanArchive(activeThread.runtime)

@@ -457,6 +457,7 @@ export function CommandPalette(props: {
       if (
         canMoveWorkspace &&
         activeThread != null &&
+        !activeThread.codespaceName &&
         activeThread.lineage.relationshipToParent !== "subagent" &&
         threadCanStartHandoff(activeThread.handoff) &&
         threadRuntimeCanArchive(activeThread.runtime)
@@ -473,6 +474,7 @@ export function CommandPalette(props: {
       if (
         canMoveThreads &&
         activeThread != null &&
+        !activeThread.codespaceName &&
         threadCanStartHandoff(activeThread.handoff) &&
         threadRuntimeCanArchive(activeThread.runtime)
       ) {

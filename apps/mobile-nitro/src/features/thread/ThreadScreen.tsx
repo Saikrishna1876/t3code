@@ -375,6 +375,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const canMoveWorkspace =
     useCanMoveThreadWorkspace(environmentId) &&
     shell !== null &&
+    !shell.codespaceName &&
     shell.archivedAt === null &&
     shell.lineage.relationshipToParent !== "subagent" &&
     threadCanStartHandoff(shell.handoff);
@@ -489,6 +490,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const canContinueElsewhere =
     canMoveThreads &&
     shell !== null &&
+    !shell.codespaceName &&
     !isProviderSubagent &&
     shell.handoff?.state !== "departed" &&
     shell.handoff?.state !== "departing";
