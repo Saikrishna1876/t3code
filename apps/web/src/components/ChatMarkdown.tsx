@@ -23,6 +23,7 @@ import {
   AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   SOURCE_CONTROL_MEDIA_ASSET,
+  threadIssueKeysEqual,
 } from "@t3tools/contracts";
 import { chatMarkdownImageSource } from "@t3tools/shared/markdownHast";
 import { useAtomValue } from "@effect/atom-react";
@@ -53,9 +54,11 @@ import {
   AuthPreviewOperateScope,
   type EditorId,
   type EnvironmentId,
+  type IssueRef,
   type ServerConfig,
   type ScopedThreadRef,
   type ServerProviderSkill,
+  type ThreadIssueKey,
   type ThreadPullRequestKey,
 } from "@t3tools/contracts";
 import {
@@ -157,6 +160,8 @@ import { resolveRemoteOpenState, useRemoteOpenResolution } from "../remoteOpen";
 import { rightPanelHostRef, useRightPanelStore } from "../rightPanelStore";
 import { useOpenIssueLink } from "../lib/openIssueLink";
 import { issueTrackerEnvironment } from "../state/issueTrackers";
+import { issueEnvironment } from "../state/issues";
+import { threadEnvironment } from "../state/threads";
 import { useEnvironmentQuery } from "../state/query";
 import { readThreadShell, useProjects } from "../state/entities";
 import { environmentServerConfigsAtom, serverEnvironment } from "../state/server";
@@ -670,6 +675,9 @@ function useChatMarkdownState(
     reportFailure: false,
   });
   const pullRequestLinking = usePullRequestLinking(threadRef?.environmentId);
+  const readIssueDetail = useAtomQueryRunner(issueEnvironment.detail, { reportFailure: false });
+  const linkIssue = useAtomCommand(threadEnvironment.linkIssue, { reportFailure: false });
+  const unlinkIssue = useAtomCommand(threadEnvironment.unlinkIssue, { reportFailure: false });
   const environmentId = threadRef?.environmentId ?? explicitEnvironmentId ?? null;
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canOperatePreview = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
@@ -862,6 +870,27 @@ function useChatMarkdownState(
     if (threadRef === undefined || (!linked && linkedThreadPullRequestFor(href) === null)) return;
     if (!readEnvironmentScope(threadRef.environmentId, AuthOrchestrationOperateScope)) return;
     await pullRequestLinking.changeLink(threadRef, href, linked);
+  };
+  const updateThreadIssueLink = async (reference: IssueRef & ThreadIssueKey, linked: boolean) => {
+    if (threadRef === undefined) return;
+    const { environmentId, threadId } = threadRef;
+    const { projectId, ...key } = reference;
+    if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+    if (!linked) {
+      const result = await unlinkIssue({ environmentId, input: { threadId, ...key } });
+      if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+      return;
+    }
+
+    const detail = await readIssueDetail({ environmentId, input: reference });
+    if (detail._tag === "Failure") throw squashAtomCommandFailure(detail);
+    if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+    const { url, displayKey, title } = detail.value;
+    const result = await linkIssue({
+      environmentId,
+      input: { threadId, ...key, projectId, url, displayKey, title, source: "manual" },
+    });
+    if (result._tag === "Failure") throw squashAtomCommandFailure(result);
   };
   const openExternalLinkInPreview = (url: string) => {
     if (!threadRef || !canOperatePreview) {
@@ -1174,6 +1203,7 @@ function useChatMarkdownState(
     issuesEnabled,
     skills,
     threadRef,
+    updateThreadIssueLink,
     updateThreadPullRequestLink,
   };
   return {
@@ -1390,6 +1420,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       resolveThreadPullRequest,
       pullRequestsEnabled,
       issuesEnabled,
+      updateThreadIssueLink,
       updateThreadPullRequestLink,
       fileLinkChip,
       renderContextReference,
@@ -1575,13 +1606,20 @@ const CHAT_MARKDOWN_COMPONENTS = {
             const api = readLocalApi();
             if (!api) return;
             const source = contextMenuSourceOf(event);
-            const threadLinkAction = !canOperateHost
-              ? undefined
-              : linkedThreadPullRequestFor(href) !== null
+            const thread = canOperateHost && threadRef ? readThreadShell(threadRef) : null;
+            const reference = issueTarget?.ref;
+            const issue =
+              thread !== null && reference?.host ? { ...reference, host: reference.host } : null;
+            let threadLinkAction: "link-to-thread" | "unlink-from-thread" | undefined;
+            if (issue !== null) {
+              threadLinkAction = thread?.issues?.some((entry) => threadIssueKeysEqual(entry, issue))
                 ? "unlink-from-thread"
-                : resolveThreadPullRequest(href) === null
-                  ? undefined
-                  : "link-to-thread";
+                : "link-to-thread";
+            } else if (canOperateHost) {
+              if (linkedThreadPullRequestFor(href) !== null)
+                threadLinkAction = "unlink-from-thread";
+              else if (resolveThreadPullRequest(href) !== null) threadLinkAction = "link-to-thread";
+            }
             void showExternalLinkContextMenu({
               href,
               canOpenInPreview,
@@ -1604,20 +1642,24 @@ const CHAT_MARKDOWN_COMPONENTS = {
                   unavailableMessage: msg("Clipboard API is unavailable while copying link."),
                   failureMessage: msg("Failed to copy link to the clipboard."),
                 }),
-              updateThreadLink: updateThreadPullRequestLink,
+              updateThreadLink:
+                issue === null
+                  ? updateThreadPullRequestLink
+                  : (_target, linked) => updateThreadIssueLink(issue, linked),
               reportFailure: (operation, cause) => {
                 reportMarkdownActionFailure({ operation, target: href }, cause);
-                if (
-                  operation === "link-pull-request-to-thread" ||
-                  operation === "unlink-pull-request-from-thread"
-                ) {
+                if (operation === "link-to-thread" || operation === "unlink-from-thread") {
                   toastManager.add(
                     stackedThreadToast({
                       type: "error",
                       title:
-                        operation === "link-pull-request-to-thread"
-                          ? gt`Unable to link pull request`
-                          : gt`Unable to unlink pull request`,
+                        issue !== null
+                          ? operation === "link-to-thread"
+                            ? m(msg("Could not link the issue"))
+                            : m(msg("Could not unlink the issue"))
+                          : operation === "link-to-thread"
+                            ? gt`Unable to link pull request`
+                            : gt`Unable to unlink pull request`,
                       description: thrownErrorMessage(cause, m) ?? gt`The request failed.`,
                     }),
                   );
