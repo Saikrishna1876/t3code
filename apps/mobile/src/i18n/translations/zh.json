@@ -437,13 +437,6 @@
       }
     ]
   ],
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a56b5f63ccd3a8b": "凭据",
   "0a58171324dc365f": "无法打开预览",
   "0a60a223d64956ab": ["语音转写无法准备此语言。请检查 ", ["service"], " 后重试。"],
@@ -3222,13 +3215,6 @@
       }
     ]
   ],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41b67c1c5549c994": ["更新并重启此机器上的 ", ["product"], "。"],
   "41cad1acff9b5f6e": ["搜索，或 ", ["example"]],
   "41d68be383b90306": "无法合并",
@@ -4677,13 +4663,6 @@
   "635cf59a04929016": [["time"], "前更新"],
   "635dac88b4f0e978": ["取消 ", ["name"], " 下载"],
   "6371c4980ed6d89a": [["provider"], " token"],
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -8350,6 +8329,16 @@
   ],
   "a2d531704cf91055": ["在 ", ["command"], " 后输入问题，然后发送。"],
   "a2e7c3bdcb180f43": ["没有与“", ["query"], "”匹配的设置。"],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "没有匹配的转写模型。",
   "a300aff809415eee": "请退出 T3 Connect 后重新登录。",
   "a30f05c0c2a88f23": ["无法连接到 ", ["environmentLabel"]],
@@ -8836,6 +8825,16 @@
   "adcd37a924a1963c": "开始导览",
   "ade298c5abfaf274": "订阅剩余",
   "ade9e61c4ba82bd0": "项目",
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -9521,13 +9520,6 @@
   "bd011a70a5d3a000": "无法拉取",
   "bd07c6957afd1119": "无法加载子代理的工作。",
   "bd0e479a7d43b093": [["name"], " 图表"],
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd1801b4c1402c9f": "自动搞定默认值不一致",
   "bd1803359fc85c16": "无法打开附件。",
   "bd3eb121e41826a9": "无法加载草稿。",
@@ -11659,13 +11651,6 @@
   "e75032bff0f9f3e0": "引用 issue 或 change request",
   "e7588632064e0364": "已复制",
   "e76a38e390ab5ba8": "已结束",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e79a1499ca2576eb": ["“", ["title"], "”尚未发送，将从发件箱中移除。"],
   "e7a37653f2b87ef6": "无法关闭设备",
   "e7b09b2e4c6c3bf5": ["已在 ", ["target"], " 中搜索文件 ", ["glob"]],
@@ -11870,7 +11855,27 @@
   "eb14f029220a1981": "关闭错误",
   "eb1ec0903b8ed338": "这台机器没有已关联的机器。",
   "eb2c6bd744940fda": "生成的 DPoP 公钥无效。",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "网络搜索",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb46001dcc19a82b": "此处没有可分配的人员",
   "eb481dd84d147c71": [
     [
@@ -11900,6 +11905,16 @@
   "ebb735b9586017cf": "获取此更改的导览，包含代码摘录以及需要仔细查看之处的说明。",
   "ebd4ab6ce2d5cbed": "使用会话模型设置",
   "ebecc712208e02ad": [["address"], " · 自动发现"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec21b232e0eacd4a": "登录",
   "ec24a20f52d9a3a9": "无法注册中继实时活动：",
   "ec3d4812e6db0664": "这段引用会使消息过长，无法发送。请缩短草稿或减少选中的文字。",
@@ -12345,6 +12360,16 @@
   "f5367df81d216e89": "请求失败。请重试。",
   "f540512317e4ec1a": "按原样添加提交。要求分支包含基础分支。",
   "f5416717675d12c3": "已关联",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f54278ce75bb9ab5": "跳转到文件",
   "f547f83be0bbe900": "已创建，但没有首个提交",
   "f5655e9e3559a718": "工作中",
@@ -12459,13 +12484,6 @@
         "other": ["打开队列，", ["count"], " 条消息"]
       }
     ]
-  ],
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
   ],
   "f79d0bbc0cdc88f6": "引导当前执行",
   "f79e35cb72c72980": "加入队列",

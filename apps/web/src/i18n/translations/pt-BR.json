@@ -859,13 +859,6 @@
     ]
   ],
   "0a1e46afca4b6be6": "Marcar como não resolvida",
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a2a434b57753764": "Não foi possível ativar o merge automático",
   "0a390286be34ef82": "Salvando",
   "0a3b48e9d137869d": "Atalho salvo",
@@ -5829,13 +5822,6 @@
   "41997756eb5309f0": "Opções do diff",
   "419f0d628cf40808": "Branch",
   "41a2829acf1b4b06": ["A partir de ", ["source"]],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41a63028636d3638": "Atualize o servidor do T3 Code deste ambiente para navegar pelos pull requests.",
   "41ac21fdaa637d6d": "A anotação foi mantida sem a captura de tela.",
   "41b6d988e2415a3f": "Pré-visualização limitada ao primeiro 1 MB. Salve o arquivo para lê-lo por inteiro.",
@@ -8833,13 +8819,6 @@
     " pode usar esta chave de API."
   ],
   "636d82a780b3cda2": "Simuladores e emuladores instalados na máquina de cada ambiente.",
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "637537952d2b1f0a": [
     [
       "count",
@@ -14774,6 +14753,16 @@
   "a2e88c6000ce259f": "A API da área de transferência não está disponível ao ler o texto.",
   "a2eb529ac5a42547": "Este documento rich text tem aninhamento profundo demais.",
   "a2ec16acb81847b5": ["Enviar para o turno atual (", ["shortcut"], ")"],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "Nenhum modelo de transcrição corresponde.",
   "a2fbf8687257120c": "fala voz teclado atalho manter pressionado alternar automático",
   "a2ffa16af33852b3": [
@@ -15828,6 +15817,16 @@
       {
         "one": [["machines"], " ainda está reiniciando."],
         "other": [["machines"], " ainda estão reiniciando."]
+      }
+    ]
+  ],
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
       }
     ]
   ],
@@ -17234,13 +17233,6 @@
   "bceed73aed25e9b6": "Lado a lado",
   "bcf43ae7b6c16ae5": "Limpando…",
   "bd07ccc79ad985fc": "Suporte limitado",
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd129acbdbfac7e9": "Chave de agrupamento",
   "bd193e3c7d88a4b3": "Editor: esforço",
   "bd22b36110d6dd8f": ["Novo terminal (", ["shortcut"], ")"],
@@ -21081,13 +21073,6 @@
   "e76f9c4c7d0eb93c": "A API da área de transferência não está disponível ao ler a entrada do terminal.",
   "e77138751ebb3336": "Skill do projeto",
   "e772edf928e3cf7f": "Não foi possível ler os rótulos.",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e78e2b3c49707388": "Não conectado",
   "e79128045796685d": "Painel lateral",
   "e7948a6f2bea1555": "Falha ao desfazer o arquivamento",
@@ -21488,7 +21473,27 @@
   "eb26df2cde78651e": ["em execução há ", ["duration"]],
   "eb2c6bd744940fda": "A chave pública DPoP gerada é inválida.",
   "eb34ce091b425e55": "Verificando atalho…",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Pesquisa na web",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb464eca3db75e1b": [
     "Ele continua na sua conta do T3 Connect e mantém o espaço de host. Cancele o registro em",
     " ",
@@ -21562,6 +21567,16 @@
   ],
   "ebd8fcabd21bedb9": "Somente leitura. Até 50 colunas e 1.024 caracteres por célula. O conteúdo de blobs é omitido.",
   "ebe3d7c09c1fc470": ["Atualização ", ["version"], " baixada"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec010ae84682fb57": "A instalação do cliente do relay terminou sem um status final.",
   "ec045fc4902f8611": "Intervalo de saúde dos provedores",
   "ec06bd68825fefed": "Este documento contém declarações XML não suportadas.",
@@ -22410,6 +22425,16 @@
   "f52bb55b43d2db0c": "Identidade",
   "f52e87345a345e4a": [["server"], " precisa de login no T3 Code"],
   "f53cbd95b3fd5650": "O modelo foi baixado, mas este ambiente não conseguiu selecioná-lo. Tente novamente.",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f5506b73a24c8877": "Você",
   "f551cf1d56d50a62": "Adicionar ação",
   "f5655e9e3559a718": "Trabalhando",
@@ -22565,13 +22590,6 @@
   "f7801b67d901b54d": "Arquivos e pastas",
   "f780864e3218484a": "nenhum",
   "f7824e97228dad3e": "Renova em instantes",
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "f78afb774a96163b": "As verificações de recursos ainda estão em andamento. Você pode escolher uma máquina no editor de mensagens.",
   "f79937298ade6b25": "Áudio indisponível. Abra o arquivo ou tente reproduzir novamente.",
   "f79f885410fbd46f": [

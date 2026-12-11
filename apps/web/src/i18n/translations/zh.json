@@ -819,13 +819,6 @@
     ]
   ],
   "0a1e46afca4b6be6": "标记为未解决",
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a2a434b57753764": "无法启用自动合并",
   "0a390286be34ef82": "正在保存",
   "0a3b48e9d137869d": "快捷键已保存",
@@ -5477,13 +5470,6 @@
   "41997756eb5309f0": "差异选项",
   "419f0d628cf40808": "分支",
   "41a2829acf1b4b06": ["从 ", ["source"]],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41a63028636d3638": "请更新此环境的 T3 Code 服务器后再浏览 pull request。",
   "41ac21fdaa637d6d": "标注已保留，但不含截图。",
   "41b6d988e2415a3f": "预览仅限前 1 MB。请保存文件以查看完整内容。",
@@ -8252,13 +8238,6 @@
   "636bd8a40cf879c5": "继承上层设置",
   "636c62695431ec29": ["有权在 ", ["environment"], " 使用听写的人都可以使用此 API 密钥。"],
   "636d82a780b3cda2": "各环境所在机器上安装的模拟器。",
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "637537952d2b1f0a": [
     [
       "count",
@@ -13829,6 +13808,16 @@
   "a2e88c6000ce259f": "读取文本时剪贴板 API 不可用。",
   "a2eb529ac5a42547": "此富文本文档嵌套过深。",
   "a2ec16acb81847b5": ["发送到当前轮次 (", ["shortcut"], ")"],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "没有匹配的转写模型。",
   "a2fbf8687257120c": "语音 键盘 热键 长按 切换 自动",
   "a2ffa16af33852b3": [["name"], " 未连接。你在这里写的内容会保留，重新连接后即可保存。"],
@@ -14788,6 +14777,16 @@
       "plural",
       {
         "other": [["machines"], " 仍在重启。"]
+      }
+    ]
+  ],
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
       }
     ]
   ],
@@ -16078,13 +16077,6 @@
   "bceed73aed25e9b6": "并排",
   "bcf43ae7b6c16ae5": "正在整理…",
   "bd07ccc79ad985fc": "有限支持",
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd129acbdbfac7e9": "合并键",
   "bd193e3c7d88a4b3": "输入框：选择推理强度",
   "bd22b36110d6dd8f": ["新建终端（", ["shortcut"], "）"],
@@ -19654,13 +19646,6 @@
   "e76f9c4c7d0eb93c": "读取终端输入时剪贴板 API 不可用。",
   "e77138751ebb3336": "项目技能",
   "e772edf928e3cf7f": "无法读取标签。",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e78e2b3c49707388": "未连接",
   "e79128045796685d": "侧边面板",
   "e7948a6f2bea1555": "无法撤销归档",
@@ -20041,7 +20026,27 @@
   "eb26df2cde78651e": ["已运行 ", ["duration"]],
   "eb2c6bd744940fda": "生成的 DPoP 公钥无效。",
   "eb34ce091b425e55": "正在检查快捷键…",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "网络搜索",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb464eca3db75e1b": [
     "它仍保留在你的 T3 Connect 账户中并占用主机名额。请在",
     " ",
@@ -20112,6 +20117,16 @@
   "ebd68575d384a0ee": ["终端上下文已过期。请移除并重新添加 ", ["label"], "，才能把它放进消息。"],
   "ebd8fcabd21bedb9": "只读。最多 50 列，每格最多 1,024 个字符。不显示 Blob 内容。",
   "ebe3d7c09c1fc470": ["已下载更新 ", ["version"]],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec010ae84682fb57": "中继客户端安装结束时没有返回最终状态。",
   "ec045fc4902f8611": "提供方状态检查间隔",
   "ec06bd68825fefed": "此文档包含不受支持的 XML 声明。",
@@ -20883,6 +20898,16 @@
   "f52bb55b43d2db0c": "标识",
   "f52e87345a345e4a": [["server"], " 需要在 T3 Code 中登录"],
   "f53cbd95b3fd5650": "模型已下载，但此环境无法选用它。请重试。",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f5506b73a24c8877": "你",
   "f551cf1d56d50a62": "添加操作",
   "f5655e9e3559a718": "工作中",
@@ -21025,13 +21050,6 @@
   "f7801b67d901b54d": "文件和文件夹",
   "f780864e3218484a": "无",
   "f7824e97228dad3e": "即将重置",
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "f78afb774a96163b": "资源检查仍在进行，你可以在输入框中手动选择机器。",
   "f79937298ade6b25": "音频不可用。请打开文件或重试播放。",
   "f79f885410fbd46f": [

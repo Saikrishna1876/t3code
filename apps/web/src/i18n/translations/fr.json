@@ -871,13 +871,6 @@
     ]
   ],
   "0a1e46afca4b6be6": "Rouvrir",
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a2a434b57753764": "Impossible d’activer la fusion automatique",
   "0a390286be34ef82": "Enregistrement",
   "0a3b48e9d137869d": "Raccourci enregistré",
@@ -5861,13 +5854,6 @@
   "41997756eb5309f0": "Options du diff",
   "419f0d628cf40808": "Branche",
   "41a2829acf1b4b06": ["Depuis ", ["source"]],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41a63028636d3638": "Mettez à jour le serveur T3 Code de cet environnement pour parcourir les pull requests.",
   "41ac21fdaa637d6d": "L’annotation a été conservée sans la capture d’écran.",
   "41b6d988e2415a3f": "Aperçu limité au premier Mo. Enregistrez le fichier pour le lire en entier.",
@@ -8882,13 +8868,6 @@
     " peut utiliser cette clé API."
   ],
   "636d82a780b3cda2": "Simulateurs et émulateurs installés sur la machine de chaque environnement.",
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "637537952d2b1f0a": [
     [
       "count",
@@ -14827,6 +14806,16 @@
   "a2e88c6000ce259f": "L’API Presse-papiers n’est pas disponible pour lire le texte.",
   "a2eb529ac5a42547": "Ce document de texte enrichi est trop profondément imbriqué.",
   "a2ec16acb81847b5": ["Envoyer dans le tour en cours (", ["shortcut"], ")"],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "Aucun modèle de transcription ne correspond.",
   "a2fbf8687257120c": "parole voix clavier raccourci maintenir basculer auto",
   "a2ffa16af33852b3": [
@@ -15881,6 +15870,16 @@
       {
         "one": [["machines"], " redémarre encore."],
         "other": [["machines"], " redémarrent encore."]
+      }
+    ]
+  ],
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
       }
     ]
   ],
@@ -17304,13 +17303,6 @@
   "bceed73aed25e9b6": "Côte à côte",
   "bcf43ae7b6c16ae5": "Nettoyage…",
   "bd07ccc79ad985fc": "Prise en charge limitée",
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd129acbdbfac7e9": "Clé de regroupement",
   "bd193e3c7d88a4b3": "Zone de saisie : effort",
   "bd22b36110d6dd8f": ["Nouveau terminal (", ["shortcut"], ")"],
@@ -21160,13 +21152,6 @@
   "e76f9c4c7d0eb93c": "L’API Presse-papiers n’est pas disponible pour lire la saisie du terminal.",
   "e77138751ebb3336": "Skill du projet",
   "e772edf928e3cf7f": "Impossible de lire les labels.",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e78e2b3c49707388": "Non connecté",
   "e79128045796685d": "Panneau latéral",
   "e7948a6f2bea1555": "Échec de l’annulation de l’archivage",
@@ -21567,7 +21552,27 @@
   "eb26df2cde78651e": ["en cours depuis ", ["duration"]],
   "eb2c6bd744940fda": "La clé publique DPoP générée n’est pas valide.",
   "eb34ce091b425e55": "Vérification du raccourci…",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Recherche web",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb464eca3db75e1b": [
     "Il reste sur votre compte T3 Connect et conserve son emplacement d’hôte. Désinscrivez-le dans",
     " ",
@@ -21641,6 +21646,16 @@
   ],
   "ebd8fcabd21bedb9": "Lecture seule. Jusqu’à 50 colonnes et 1 024 caractères par cellule. Le contenu des blobs est omis.",
   "ebe3d7c09c1fc470": ["Mise à jour ", ["version"], " téléchargée"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec010ae84682fb57": "L’installation du client relais s’est terminée sans statut final.",
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "ec06bd68825fefed": "Ce document contient des déclarations XML non prises en charge.",
@@ -22497,6 +22512,16 @@
   "f52bb55b43d2db0c": "Identité",
   "f52e87345a345e4a": [["server"], " nécessite une connexion dans T3 Code"],
   "f53cbd95b3fd5650": "Le modèle a été téléchargé, mais cet environnement n’a pas pu le sélectionner. Réessayez.",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f5506b73a24c8877": "Vous",
   "f551cf1d56d50a62": "Ajouter une action",
   "f5655e9e3559a718": "En cours",
@@ -22652,13 +22677,6 @@
   "f7801b67d901b54d": "Fichiers et dossiers",
   "f780864e3218484a": "aucun",
   "f7824e97228dad3e": "Réinitialisation imminente",
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "f78afb774a96163b": "Les vérifications des ressources sont en cours. Vous pouvez choisir une machine dans la zone de saisie.",
   "f79937298ade6b25": "Audio indisponible. Ouvrez le fichier ou relancez la lecture.",
   "f79f885410fbd46f": [

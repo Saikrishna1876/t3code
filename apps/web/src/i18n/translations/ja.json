@@ -843,13 +843,6 @@
     ]
   ],
   "0a1e46afca4b6be6": "未解決に戻す",
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a2a434b57753764": "自動マージを有効にできませんでした",
   "0a390286be34ef82": "保存中",
   "0a3b48e9d137869d": "ショートカットを保存しました",
@@ -5607,13 +5600,6 @@
   "41997756eb5309f0": "差分のオプション",
   "419f0d628cf40808": "ブランチ",
   "41a2829acf1b4b06": [["source"], " から"],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41a63028636d3638": "プルリクエストを参照するには、この環境の T3 Code サーバーを更新してください。",
   "41ac21fdaa637d6d": "注釈はスクリーンショットなしで保持されました。",
   "41b6d988e2415a3f": "プレビューは最初の 1 MB に限定されています。全体を読むにはファイルを保存してください。",
@@ -8460,13 +8446,6 @@
     " の音声入力にアクセスできるユーザーは誰でも、この API キーを使用できます。"
   ],
   "636d82a780b3cda2": "各環境のマシンにインストールされているシミュレーターとエミュレーター。",
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "637537952d2b1f0a": [
     [
       "count",
@@ -14117,6 +14096,16 @@
   "a2e88c6000ce259f": "テキストを読み取る際にクリップボード API を利用できませんでした。",
   "a2eb529ac5a42547": "このリッチテキストドキュメントは入れ子が深すぎます。",
   "a2ec16acb81847b5": ["現在のターンに送信 (", ["shortcut"], ")"],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "一致する文字起こしモデルはありません。",
   "a2fbf8687257120c": "音声 キーボード ホットキー 長押し 切り替え 自動 hotkey",
   "a2ffa16af33852b3": [
@@ -15108,6 +15097,16 @@
       "plural",
       {
         "other": [["machines"], " はまだ再起動中です。"]
+      }
+    ]
+  ],
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
       }
     ]
   ],
@@ -16430,13 +16429,6 @@
   "bceed73aed25e9b6": "左右に分割",
   "bcf43ae7b6c16ae5": "整形しています…",
   "bd07ccc79ad985fc": "限定的なサポート",
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd129acbdbfac7e9": "集約キー",
   "bd193e3c7d88a4b3": "入力欄: 推論レベル",
   "bd22b36110d6dd8f": ["新しいターミナル (", ["shortcut"], ")"],
@@ -20132,13 +20124,6 @@
   "e76f9c4c7d0eb93c": "ターミナルの入力を読み取る際にクリップボード API を利用できませんでした。",
   "e77138751ebb3336": "プロジェクトのスキル",
   "e772edf928e3cf7f": "ラベルを読み取れませんでした。",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e78e2b3c49707388": "未接続",
   "e79128045796685d": "サイドパネル",
   "e7948a6f2bea1555": "アーカイブを元に戻せませんでした",
@@ -20527,7 +20512,27 @@
   "eb26df2cde78651e": [["duration"], " 実行中"],
   "eb2c6bd744940fda": "生成された DPoP 公開キーが無効です。",
   "eb34ce091b425e55": "ショートカットを確認しています…",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Web 検索",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb464eca3db75e1b": [
     "T3 Connect アカウントには残り、ホストの枠も使用し続けます。枠を空けるには",
     " ",
@@ -20601,6 +20606,16 @@
   ],
   "ebd8fcabd21bedb9": "読み取り専用です。最大 50 列、セルあたり 1,024 文字まで表示します。BLOB の内容は省略されます。",
   "ebe3d7c09c1fc470": ["更新 ", ["version"], " をダウンロードしました"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec010ae84682fb57": "リレークライアントのインストールは最終ステータスなしで完了しました。",
   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
   "ec06bd68825fefed": "このドキュメントにはサポートされていない XML 宣言が含まれています。",
@@ -21416,6 +21431,16 @@
   "f52bb55b43d2db0c": "ID",
   "f52e87345a345e4a": [["server"], " は T3 Code でのサインインが必要です"],
   "f53cbd95b3fd5650": "モデルはダウンロードされましたが、この環境で選択できませんでした。もう一度お試しください。",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f5506b73a24c8877": "あなた",
   "f551cf1d56d50a62": "アクションを追加",
   "f5655e9e3559a718": "作業中",
@@ -21566,13 +21591,6 @@
   "f7801b67d901b54d": "ファイルとフォルダー",
   "f780864e3218484a": "なし",
   "f7824e97228dad3e": "まもなくリセット",
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "f78afb774a96163b": "リソースの確認がまだ実行中です。入力欄でマシンを選択できます。",
   "f79937298ade6b25": "音声を利用できません。ファイルを開くか、再生を再試行してください。",
   "f79f885410fbd46f": [

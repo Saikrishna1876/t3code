@@ -472,13 +472,6 @@
       }
     ]
   ],
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a56b5f63ccd3a8b": "Identifiants",
   "0a58171324dc365f": "Impossible d’ouvrir l’aperçu",
   "0a60a223d64956ab": [
@@ -3491,13 +3484,6 @@
       }
     ]
   ],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41b67c1c5549c994": ["Mettez à jour et redémarrez ", ["product"], " sur cette machine."],
   "41cad1acff9b5f6e": ["Rechercher, ou ", ["example"]],
   "41d68be383b90306": "Fusion indisponible",
@@ -5072,13 +5058,6 @@
   "635cf59a04929016": ["Mis à jour il y a ", ["time"]],
   "635dac88b4f0e978": ["Annuler le téléchargement de ", ["name"]],
   "6371c4980ed6d89a": ["Jeton ", ["provider"]],
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -9058,6 +9037,16 @@
   ],
   "a2d531704cf91055": ["Tapez la question après ", ["command"], ", puis envoyez-la."],
   "a2e7c3bdcb180f43": ["Aucun paramètre ne correspond à « ", ["query"], " »."],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "Aucun modèle de transcription ne correspond.",
   "a300aff809415eee": "Déconnectez-vous de T3 Connect, puis reconnectez-vous.",
   "a30f05c0c2a88f23": ["Échec de la connexion à ", ["environmentLabel"]],
@@ -9592,6 +9581,16 @@
   "adcd37a924a1963c": "Commencer la visite",
   "ade298c5abfaf274": "Abonnement restant",
   "ade9e61c4ba82bd0": "Projet",
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -10340,13 +10339,6 @@
   "bd011a70a5d3a000": "Pull impossible",
   "bd07c6957afd1119": "Impossible de charger le travail du sous-agent.",
   "bd0e479a7d43b093": ["Diagramme ", ["name"]],
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
   "bd1803359fc85c16": "La pièce jointe n’a pas pu être ouverte.",
   "bd3eb121e41826a9": "Les brouillons n’ont pas pu être chargés.",
@@ -12760,13 +12752,6 @@
   "e75032bff0f9f3e0": "Référencer un ticket ou une demande de modification",
   "e7588632064e0364": "Copié",
   "e76a38e390ab5ba8": "terminé",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e79a1499ca2576eb": [
     "« ",
     ["title"],
@@ -12985,7 +12970,27 @@
   "eb14f029220a1981": "Ignorer l’erreur",
   "eb1ec0903b8ed338": "Cette machine n’a aucune machine liée.",
   "eb2c6bd744940fda": "La clé publique DPoP générée n’est pas valide.",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Recherche web",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb46001dcc19a82b": "Personne ne peut être assigné ici",
   "eb481dd84d147c71": [
     [
@@ -13017,6 +13022,16 @@
   "ebb735b9586017cf": "Obtenez une visite de la modification, avec des extraits de code et des notes sur ce qui mérite un examen attentif.",
   "ebd4ab6ce2d5cbed": "Utiliser les paramètres de modèle du fil",
   "ebecc712208e02ad": [["address"], " · trouvée automatiquement"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec21b232e0eacd4a": "Se connecter",
   "ec24a20f52d9a3a9": "Impossible d’inscrire la Live Activity auprès du relais :",
   "ec3d4812e6db0664": "Avec cette citation, le message serait trop long pour être envoyé. Raccourcissez le brouillon ou sélectionnez moins de texte.",
@@ -13493,6 +13508,16 @@
   "f5367df81d216e89": "La requête a échoué. Réessayez.",
   "f540512317e4ec1a": "Ajoute les commits tels quels. La branche doit contenir la base.",
   "f5416717675d12c3": "Associé",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f54278ce75bb9ab5": "Aller au fichier",
   "f547f83be0bbe900": "Créé sans premier commit",
   "f5655e9e3559a718": "En cours",
@@ -13630,13 +13655,6 @@
         "other": ["Ouvrir la file d’attente, ", ["count"], " messages"]
       }
     ]
-  ],
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
   ],
   "f79d0bbc0cdc88f6": "Réorientation",
   "f79e35cb72c72980": "Mettre en file d’attente",

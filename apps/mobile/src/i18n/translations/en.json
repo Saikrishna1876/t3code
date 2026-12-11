@@ -464,13 +464,6 @@
       }
     ]
   ],
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a56b5f63ccd3a8b": "Credentials",
   "0a58171324dc365f": "Could not open preview",
   "0a60a223d64956ab": [
@@ -3435,13 +3428,6 @@
       }
     ]
   ],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41b67c1c5549c994": ["Update and restart ", ["product"], " on this machine."],
   "41cad1acff9b5f6e": ["Search, or ", ["example"]],
   "41d68be383b90306": "Merge unavailable",
@@ -4991,13 +4977,6 @@
   "635cf59a04929016": ["Updated ", ["time"], " ago"],
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
   "6371c4980ed6d89a": [["provider"], " token"],
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -8928,6 +8907,16 @@
   ],
   "a2d531704cf91055": ["Type the question after ", ["command"], ", then send it."],
   "a2e7c3bdcb180f43": ["No settings match “", ["query"], "”."],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "No transcription model matches.",
   "a300aff809415eee": "Sign out of T3 Connect and sign in again.",
   "a30f05c0c2a88f23": ["Failed to connect to ", ["environmentLabel"]],
@@ -9453,6 +9442,16 @@
   "adcd37a924a1963c": "Start tour",
   "ade298c5abfaf274": "Subscription remaining",
   "ade9e61c4ba82bd0": "Project",
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -10171,13 +10170,6 @@
   "bd011a70a5d3a000": "Could not pull",
   "bd07c6957afd1119": "Could not load subagent work.",
   "bd0e479a7d43b093": [["name"], " diagram"],
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd1801b4c1402c9f": "Auto-settle defaults differ",
   "bd1803359fc85c16": "The attachment could not be opened.",
   "bd3eb121e41826a9": "Drafts could not be loaded.",
@@ -12530,13 +12522,6 @@
   "e75032bff0f9f3e0": "Reference an issue or change request",
   "e7588632064e0364": "Copied",
   "e76a38e390ab5ba8": "ended",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e79a1499ca2576eb": [
     "“",
     ["title"],
@@ -12750,7 +12735,27 @@
   "eb14f029220a1981": "Dismiss error",
   "eb1ec0903b8ed338": "This machine has no linked machines.",
   "eb2c6bd744940fda": "Generated DPoP public key is invalid.",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Web search",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb46001dcc19a82b": "Nobody can be assigned here",
   "eb481dd84d147c71": [
     [
@@ -12782,6 +12787,16 @@
   "ebb735b9586017cf": "Get a tour of the change, with code excerpts and notes on what needs a closer look.",
   "ebd4ab6ce2d5cbed": "Use thread model settings",
   "ebecc712208e02ad": [["address"], " · found automatically"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec21b232e0eacd4a": "Sign in",
   "ec24a20f52d9a3a9": "Could not register relay live activity:",
   "ec3d4812e6db0664": "This quote would make the message too long to send. Shorten the draft or select less text.",
@@ -13246,6 +13261,16 @@
   "f5367df81d216e89": "The request failed. Try again.",
   "f540512317e4ec1a": "Add the commits as they are. Needs the branch to contain the base.",
   "f5416717675d12c3": "Linked",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f54278ce75bb9ab5": "Jump to file",
   "f547f83be0bbe900": "Created without a first commit",
   "f5655e9e3559a718": "Working",
@@ -13379,13 +13404,6 @@
         "other": ["Open queue, ", ["count"], " messages"]
       }
     ]
-  ],
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
   ],
   "f79d0bbc0cdc88f6": "Steer",
   "f79e35cb72c72980": "Queue",

@@ -880,13 +880,6 @@
     ]
   ],
   "0a1e46afca4b6be6": "Снять отметку «решено»",
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a2a434b57753764": "Не удалось включить автослияние",
   "0a390286be34ef82": "Сохранение",
   "0a3b48e9d137869d": "Сочетание сохранено",
@@ -6071,13 +6064,6 @@
   "41997756eb5309f0": "Параметры диффа",
   "419f0d628cf40808": "Ветка",
   "41a2829acf1b4b06": ["С ", ["source"]],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41a63028636d3638": "Обновите сервер T3 Code этого окружения, чтобы просматривать пул-реквесты.",
   "41ac21fdaa637d6d": "Аннотация сохранена без скриншота.",
   "41b6d988e2415a3f": "Предпросмотр ограничен первым 1 МБ. Сохраните файл, чтобы прочитать его полностью.",
@@ -9258,13 +9244,6 @@
     ", сможет использовать этот API-ключ."
   ],
   "636d82a780b3cda2": "Симуляторы и эмуляторы, установленные на машине каждого окружения.",
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "637537952d2b1f0a": [
     [
       "count",
@@ -15568,6 +15547,16 @@
   "a2e88c6000ce259f": "API буфера обмена недоступен при чтении текста.",
   "a2eb529ac5a42547": "Вложенность этого документа RTF слишком глубока.",
   "a2ec16acb81847b5": ["Отправить в текущий ход (", ["shortcut"], ")"],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "Нет подходящих моделей расшифровки.",
   "a2fbf8687257120c": "речь голос клавиатура горячая клавиша удержание переключение авто",
   "a2ffa16af33852b3": [
@@ -16721,6 +16710,16 @@
         "many": [["machines"], " ещё перезапускаются."],
         "one": [["machines"], " ещё перезапускается."],
         "other": [["machines"], " ещё перезапускаются."]
+      }
+    ]
+  ],
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
       }
     ]
   ],
@@ -18239,13 +18238,6 @@
   "bceed73aed25e9b6": "Рядом",
   "bcf43ae7b6c16ae5": "Очистка…",
   "bd07ccc79ad985fc": "Ограниченная поддержка",
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd129acbdbfac7e9": "Ключ объединения",
   "bd193e3c7d88a4b3": "Поле ввода: усилие",
   "bd22b36110d6dd8f": ["Новый терминал (", ["shortcut"], ")"],
@@ -22408,13 +22400,6 @@
   "e76f9c4c7d0eb93c": "API буфера обмена недоступен при чтении ввода терминала.",
   "e77138751ebb3336": "Навык проекта",
   "e772edf928e3cf7f": "Не удалось прочитать метки.",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e78e2b3c49707388": "Не подключено",
   "e79128045796685d": "Боковая панель",
   "e7948a6f2bea1555": "Не удалось отменить архивацию",
@@ -22843,7 +22828,27 @@
   "eb26df2cde78651e": ["выполняется ", ["duration"]],
   "eb2c6bd744940fda": "Сгенерированный открытый ключ DPoP некорректен.",
   "eb34ce091b425e55": "Проверка сочетания…",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Поиск в интернете",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb464eca3db75e1b": [
     "Оно останется в вашем аккаунте T3 Connect и сохранит место хоста. Отмените регистрацию в",
     " ",
@@ -22917,6 +22922,16 @@
   ],
   "ebd8fcabd21bedb9": "Только чтение. До 50 столбцов и 1 024 символов на ячейку. Содержимое BLOB не показывается.",
   "ebe3d7c09c1fc470": ["Обновление ", ["version"], " скачано"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec010ae84682fb57": "Установка клиента relay завершилась без итогового статуса.",
   "ec045fc4902f8611": "Интервал проверки провайдеров",
   "ec06bd68825fefed": "Документ содержит неподдерживаемые объявления XML.",
@@ -23798,6 +23813,16 @@
   "f52bb55b43d2db0c": "Идентификация",
   "f52e87345a345e4a": [["server"], " требует входа в T3 Code"],
   "f53cbd95b3fd5650": "Модель скачана, но окружению не удалось её выбрать. Повторите попытку.",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f5506b73a24c8877": "Вы",
   "f551cf1d56d50a62": "Добавить действие",
   "f5655e9e3559a718": "Работает",
@@ -23959,13 +23984,6 @@
   "f7801b67d901b54d": "Файлы и папки",
   "f780864e3218484a": "нет",
   "f7824e97228dad3e": "Сброс через мгновение",
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "f78afb774a96163b": "Проверка ресурсов ещё идёт. Машину можно выбрать в поле ввода.",
   "f79937298ade6b25": "Аудио недоступно. Откройте файл или повторите воспроизведение.",
   "f79f885410fbd46f": [

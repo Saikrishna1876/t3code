@@ -455,13 +455,6 @@
       }
     ]
   ],
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a56b5f63ccd3a8b": "자격 증명",
   "0a58171324dc365f": "미리 보기를 열 수 없습니다",
   "0a60a223d64956ab": [
@@ -3308,13 +3301,6 @@
       }
     ]
   ],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41b67c1c5549c994": ["이 머신에서 ", ["product"], "을(를) 업데이트하고 다시 시작하세요."],
   "41cad1acff9b5f6e": ["검색 또는 ", ["example"]],
   "41d68be383b90306": "병합할 수 없음",
@@ -4795,13 +4781,6 @@
   "635cf59a04929016": [["time"], " 전에 업데이트됨"],
   "635dac88b4f0e978": [["name"], " 다운로드 취소"],
   "6371c4980ed6d89a": [["provider"], " 토큰"],
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -8555,6 +8534,16 @@
   ],
   "a2d531704cf91055": [["command"], " 뒤에 질문을 입력한 뒤 보내세요."],
   "a2e7c3bdcb180f43": ["‘", ["query"], "’에 해당하는 설정이 없습니다."],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "일치하는 받아쓰기 모델이 없습니다.",
   "a300aff809415eee": "T3 Connect에서 로그아웃한 후 다시 로그인하세요.",
   "a30f05c0c2a88f23": [["environmentLabel"], "에 연결하지 못했습니다"],
@@ -9047,6 +9036,16 @@
   "adcd37a924a1963c": "둘러보기 시작",
   "ade298c5abfaf274": "남은 구독량",
   "ade9e61c4ba82bd0": "프로젝트",
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -9745,13 +9744,6 @@
   "bd011a70a5d3a000": "풀할 수 없습니다",
   "bd07c6957afd1119": "서브에이전트 작업을 불러올 수 없습니다.",
   "bd0e479a7d43b093": [["name"], " 다이어그램"],
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd1801b4c1402c9f": "자동 정리 기본값이 서로 다릅니다",
   "bd1803359fc85c16": "첨부 파일을 열 수 없습니다.",
   "bd3eb121e41826a9": "초안을 불러올 수 없습니다.",
@@ -11942,13 +11934,6 @@
   "e75032bff0f9f3e0": "이슈 또는 변경 요청 참조",
   "e7588632064e0364": "복사됨",
   "e76a38e390ab5ba8": "종료됨",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e79a1499ca2576eb": [
     "“",
     ["title"],
@@ -12162,7 +12147,27 @@
   "eb14f029220a1981": "오류 닫기",
   "eb1ec0903b8ed338": "이 머신에 연결된 머신이 없습니다.",
   "eb2c6bd744940fda": "생성된 DPoP 공개 키가 잘못되었습니다.",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "웹 검색",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb46001dcc19a82b": "여기서는 담당자로 지정할 수 있는 사람이 없습니다",
   "eb481dd84d147c71": [
     [
@@ -12192,6 +12197,16 @@
   "ebb735b9586017cf": "코드 발췌와 자세히 볼 부분에 대한 메모가 포함된 변경 사항 둘러보기를 받으세요.",
   "ebd4ab6ce2d5cbed": "스레드 모델 설정 사용",
   "ebecc712208e02ad": [["address"], " · 자동으로 찾음"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec21b232e0eacd4a": "로그인",
   "ec24a20f52d9a3a9": "릴레이 실시간 현황를 등록할 수 없습니다:",
   "ec3d4812e6db0664": "이 인용문을 넣으면 메시지가 너무 길어져 보낼 수 없습니다. 초안을 줄이거나 텍스트를 더 적게 선택하세요.",
@@ -12654,6 +12669,16 @@
   "f5367df81d216e89": "요청이 실패했습니다. 다시 시도하세요.",
   "f540512317e4ec1a": "커밋을 그대로 추가합니다. 브랜치에 기준이 포함되어 있어야 합니다.",
   "f5416717675d12c3": "연결됨",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f54278ce75bb9ab5": "파일로 이동",
   "f547f83be0bbe900": "첫 커밋 없이 만들어짐",
   "f5655e9e3559a718": "작업 중",
@@ -12771,13 +12796,6 @@
         "other": ["대기열 열기, 메시지 ", ["count"], "개"]
       }
     ]
-  ],
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
   ],
   "f79d0bbc0cdc88f6": "방향 조정",
   "f79e35cb72c72980": "대기열",

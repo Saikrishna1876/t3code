@@ -1961,10 +1961,22 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg`{count, plural, one {Listed Codespaces ${{ count }} time} other {Listed Codespaces ${{ count }} times}}`,
+            msg`${plural(
+              { count },
+              {
+                one: part`Listed Codespaces ${{ count }} time`,
+                other: part`Listed Codespaces ${{ count }} times`,
+              },
+            )}`,
           )
         : resolve(
-            msg`{count, plural, one {Tried to list Codespaces ${{ count }} time} other {Tried to list Codespaces ${{ count }} times}}`,
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to list Codespaces ${{ count }} time`,
+                other: part`Tried to list Codespaces ${{ count }} times`,
+              },
+            )}`,
           );
       break;
     }
@@ -1972,10 +1984,22 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg`{count, plural, one {Checked Codespaces operations ${{ count }} time} other {Checked Codespaces operations ${{ count }} times}}`,
+            msg`${plural(
+              { count },
+              {
+                one: part`Checked Codespaces operations ${{ count }} time`,
+                other: part`Checked Codespaces operations ${{ count }} times`,
+              },
+            )}`,
           )
         : resolve(
-            msg`{count, plural, one {Tried to check Codespaces operations ${{ count }} time} other {Tried to check Codespaces operations ${{ count }} times}}`,
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to check Codespaces operations ${{ count }} time`,
+                other: part`Tried to check Codespaces operations ${{ count }} times`,
+              },
+            )}`,
           );
       break;
     }
@@ -1983,10 +2007,22 @@ export function summarizeT3ToolCalls(
       const count = selected.length;
       label = done
         ? resolve(
-            msg`{count, plural, one {Requested ${{ count }} Codespace operation} other {Requested ${{ count }} Codespace operations}}`,
+            msg`${plural(
+              { count },
+              {
+                one: part`Requested ${{ count }} Codespace operation`,
+                other: part`Requested ${{ count }} Codespace operations`,
+              },
+            )}`,
           )
         : resolve(
-            msg`{count, plural, one {Tried to request ${{ count }} Codespace operation} other {Tried to request ${{ count }} Codespace operations}}`,
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to request ${{ count }} Codespace operation`,
+                other: part`Tried to request ${{ count }} Codespace operations`,
+              },
+            )}`,
           );
       break;
     }

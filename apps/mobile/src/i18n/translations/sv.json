@@ -468,13 +468,6 @@
       }
     ]
   ],
-  "0a1fd7db669c1323": [
-    "{count, plural, one {Checked Codespaces operations ",
-    ["count"],
-    " time} other {Checked Codespaces operations ",
-    ["count"],
-    " times}}"
-  ],
   "0a56b5f63ccd3a8b": "Autentiseringsuppgifter",
   "0a58171324dc365f": "Kunde inte öppna förhandsvisningen",
   "0a60a223d64956ab": [
@@ -3457,13 +3450,6 @@
       }
     ]
   ],
-  "41a5863d3d9f014e": [
-    "{count, plural, one {Listed Codespaces ",
-    ["count"],
-    " time} other {Listed Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "41b67c1c5549c994": ["Uppdatera och starta om ", ["product"], " på den här datorn."],
   "41cad1acff9b5f6e": ["Sök, eller ", ["example"]],
   "41d68be383b90306": "Merge är inte tillgänglig",
@@ -5006,13 +4992,6 @@
   "635cf59a04929016": ["Uppdaterades för ", ["time"], " sedan"],
   "635dac88b4f0e978": ["Avbryt nedladdningen av ", ["name"]],
   "6371c4980ed6d89a": ["Token för ", ["provider"]],
-  "6373618a536cfd5e": [
-    "{count, plural, one {Requested ",
-    ["count"],
-    " Codespace operation} other {Requested ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "63765670d612e2c0": [
     [
       "count",
@@ -8965,6 +8944,16 @@
   ],
   "a2d531704cf91055": ["Skriv frågan efter ", ["command"], " och skicka den sedan."],
   "a2e7c3bdcb180f43": ["Inga inställningar matchar ”", ["query"], "”."],
+  "a2f2a64ac3cdeacf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to request ", ["count"], " Codespace operation"],
+        "other": ["Tried to request ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "a2f4d7c36423bbe5": "Ingen transkriberingsmodell matchar.",
   "a300aff809415eee": "Logga ut från T3 Connect och logga in igen.",
   "a30f05c0c2a88f23": ["Kunde inte ansluta till ", ["environmentLabel"]],
@@ -9478,6 +9467,16 @@
   "adcd37a924a1963c": "Starta rundturen",
   "ade298c5abfaf274": "Kvar av prenumerationen",
   "ade9e61c4ba82bd0": "Projekt",
+  "adec554e27ab12df": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Checked Codespaces operations ", ["count"], " time"],
+        "other": ["Checked Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "adf26ff82af9d40a": [
     [
       "count",
@@ -10219,13 +10218,6 @@
   "bd011a70a5d3a000": "Kunde inte pulla",
   "bd07c6957afd1119": "Kunde inte läsa in underagentens arbete.",
   "bd0e479a7d43b093": ["Diagram för ", ["name"]],
-  "bd1231217d97070d": [
-    "{count, plural, one {Tried to request ",
-    ["count"],
-    " Codespace operation} other {Tried to request ",
-    ["count"],
-    " Codespace operations}}"
-  ],
   "bd1801b4c1402c9f": "Standardvärdena för automatisk markering som klar skiljer sig åt",
   "bd1803359fc85c16": "Bilagan kunde inte öppnas.",
   "bd3eb121e41826a9": "Utkasten kunde inte läsas in.",
@@ -12591,13 +12583,6 @@
   "e75032bff0f9f3e0": "Referera till ett ärende eller en ändringsbegäran",
   "e7588632064e0364": "Kopierat",
   "e76a38e390ab5ba8": "avslutat",
-  "e777ded0a1bca47e": [
-    "{count, plural, one {Tried to list Codespaces ",
-    ["count"],
-    " time} other {Tried to list Codespaces ",
-    ["count"],
-    " times}}"
-  ],
   "e79a1499ca2576eb": ["”", ["title"], "” har inte skickats än och tas bort från utkorgen."],
   "e7a37653f2b87ef6": "Kunde inte stänga av enheten",
   "e7b09b2e4c6c3bf5": ["Sökte efter filer ", ["glob"], " i ", ["target"]],
@@ -12812,7 +12797,27 @@
   "eb14f029220a1981": "Stäng fel",
   "eb1ec0903b8ed338": "Den här maskinen har inga länkade maskiner.",
   "eb2c6bd744940fda": "Den genererade publika DPoP-nyckeln är ogiltig.",
+  "eb3d15451a6f0a20": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Requested ", ["count"], " Codespace operation"],
+        "other": ["Requested ", ["count"], " Codespace operations"]
+      }
+    ]
+  ],
   "eb3d2650a8b6632a": "Webbsökning",
+  "eb456a2c1938b735": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to check Codespaces operations ", ["count"], " time"],
+        "other": ["Tried to check Codespaces operations ", ["count"], " times"]
+      }
+    ]
+  ],
   "eb46001dcc19a82b": "Ingen kan tilldelas här",
   "eb481dd84d147c71": [
     [
@@ -12844,6 +12849,16 @@
   "ebb735b9586017cf": "Få en rundtur i ändringen, med kodutdrag och anteckningar om vad som behöver granskas närmare.",
   "ebd4ab6ce2d5cbed": "Använd trådens modellinställningar",
   "ebecc712208e02ad": [["address"], " · hittad automatiskt"],
+  "ebf6d4be3ab1bdf2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to list Codespaces ", ["count"], " time"],
+        "other": ["Tried to list Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "ec21b232e0eacd4a": "Logga in",
   "ec24a20f52d9a3a9": "Kunde inte registrera liveaktivitet hos reläet:",
   "ec3d4812e6db0664": "Citatet gör meddelandet för långt för att skickas. Korta ned utkastet eller markera mindre text.",
@@ -13314,6 +13329,16 @@
   "f5367df81d216e89": "Begäran misslyckades. Försök igen.",
   "f540512317e4ec1a": "Lägg till commits som de är. Kräver att grenen innehåller basen.",
   "f5416717675d12c3": "Länkad",
+  "f541ad8076cf1962": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Listed Codespaces ", ["count"], " time"],
+        "other": ["Listed Codespaces ", ["count"], " times"]
+      }
+    ]
+  ],
   "f54278ce75bb9ab5": "Gå till fil",
   "f547f83be0bbe900": "Skapat utan en första commit",
   "f5655e9e3559a718": "Arbetar",
@@ -13444,13 +13469,6 @@
         "other": ["Öppna kön, ", ["count"], " meddelanden"]
       }
     ]
-  ],
-  "f78a9df34b417a4e": [
-    "{count, plural, one {Tried to check Codespaces operations ",
-    ["count"],
-    " time} other {Tried to check Codespaces operations ",
-    ["count"],
-    " times}}"
   ],
   "f79d0bbc0cdc88f6": "Styr om",
   "f79e35cb72c72980": "Köa",
