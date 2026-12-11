@@ -459,6 +459,27 @@ export const readMedia = DesktopIpc.makeIpcMethod({
   }),
 });
 
+export const writeClipboardPng = DesktopIpc.makeIpcMethod({
+  channel: IpcChannels.WRITE_CLIPBOARD_PNG_CHANNEL,
+  payload: Schema.Uint8Array,
+  result: Schema.Void,
+  handler: Effect.fn("desktop.ipc.window.writeClipboardPng")(function* (png) {
+    yield* Effect.try({
+      try: () => {
+        const image = Electron.nativeImage.createFromBuffer(Buffer.from(png));
+        if (image.isEmpty()) throw new Error("Invalid clipboard image");
+        Electron.clipboard.writeImage(image);
+      },
+      catch: (cause) => new ClipboardImageWriteError({ cause }),
+    });
+  }),
+});
+
+class ClipboardImageWriteError extends Schema.TaggedError<ClipboardImageWriteError>()(
+  "ClipboardImageWriteError",
+  { cause: Schema.Defect() },
+) {}
+
 export const openSystemSettings = DesktopIpc.makeIpcMethod({
   channel: IpcChannels.OPEN_SYSTEM_SETTINGS_CHANNEL,
   payload: SystemSettingsPaneSchema,

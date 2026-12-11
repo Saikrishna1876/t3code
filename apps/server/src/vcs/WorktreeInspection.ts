@@ -45,6 +45,7 @@ class WorktreeInspection extends Context.Service<
     readonly inspectWorktree: (
       cwd: string,
       inspectRepositories?: boolean | "plain-folder",
+      nestedCheckouts?: ReadonlyArray<string>,
     ) => Effect.Effect<
       { readonly bytes: number | null; readonly reason: string | null },
       GitCommandError
@@ -57,6 +58,7 @@ class WorktreeInspection extends Context.Service<
     readonly localChangesReason: (
       cwd: string,
       rules: WorktreeCleanupRules,
+      nestedCheckouts?: ReadonlyArray<string>,
     ) => Effect.Effect<string | null, GitCommandError>;
     readonly submoduleRemoval: (
       cwd: string,
@@ -146,12 +148,19 @@ export const make = Effect.gen(function* () {
   );
 
   const inspectWorktree = Effect.fn("storageCleanup.measureWorktree")(
-    function* (worktreePath: string, inspectRepositories: boolean | "plain-folder" = false) {
+    function* (
+      worktreePath: string,
+      inspectRepositories: boolean | "plain-folder" = false,
+      nestedCheckouts: ReadonlyArray<string> = [],
+    ) {
       const root = yield* fs.realPath(worktreePath);
       const skipped = yield* sharedPnpmVirtualStore(root);
       const incomplete = { bytes: null, reason: "worktree could not be fully inspected" };
       // A plain folder is not a checkout, so a repository at its root counts like one below it.
       const repositories = new Set(inspectRepositories === "plain-folder" ? [] : [pathKey(root)]);
+      const ownCheckouts = new Set(
+        nestedCheckouts.map((checkout) => pathKey(path.join(root, checkout))),
+      );
       const moduleStores: string[] = [];
       if (inspectRepositories === true && (yield* fs.exists(path.join(root, ".gitmodules")))) {
         const submodules = yield* git.execute({
@@ -262,7 +271,7 @@ export const make = Effect.gen(function* () {
           for (const name of result.children) {
             const child = path.join(result.target, name);
             if (!inside(root, child)) return incomplete;
-            pending.push(child);
+            if (!ownCheckouts.has(pathKey(child))) pending.push(child);
           }
         }
       }
@@ -330,6 +339,7 @@ export const make = Effect.gen(function* () {
   const localChangesReason = Effect.fn("StorageCleanup.localChangesReason")(function* (
     cwd: string,
     rules: WorktreeCleanupRules,
+    nestedCheckouts: ReadonlyArray<string> = [],
   ) {
     const status = yield* git.execute({
       operation: "StorageCleanup.localChanges",
@@ -349,8 +359,10 @@ export const make = Effect.gen(function* () {
     const records = status.stdout.split("\0").filter(Boolean);
     let count = 0;
     for (let i = 0; i < records.length; i++) {
+      const record = records[i]!;
+      if (record[0] === " " && nestedCheckouts.includes(record.slice(3))) continue;
       count++;
-      if (/^[RC]|^.[RC]/.test(records[i]!)) i++;
+      if (/^[RC]|^.[RC]/.test(record)) i++;
     }
     if (count > 0) return `has uncommitted changes (${count} ${count === 1 ? "file" : "files"})`;
     if (rules.worktreeKeepWhen !== "any-local-files") return null;
@@ -542,8 +554,16 @@ export const make = Effect.gen(function* () {
           ),
         ),
         inspectWorktree: Effect.fn("WorktreeInspection.inspectWorktree.routed")(
-          (cwd: string, inspectRepositories: boolean | "plain-folder" = false) =>
-            guard("inspectWorktree", cwd, inspectWorktree(cwd, inspectRepositories)),
+          (
+            cwd: string,
+            inspectRepositories: boolean | "plain-folder" = false,
+            nestedCheckouts?: ReadonlyArray<string>,
+          ) =>
+            guard(
+              "inspectWorktree",
+              cwd,
+              inspectWorktree(cwd, inspectRepositories, nestedCheckouts),
+            ),
         ),
         measure: Effect.fn("WorktreeInspection.measure")((cwd: string) =>
           guard("measure", cwd, inspectWorktree(cwd).pipe(Effect.map((result) => result.bytes))),
