@@ -242,7 +242,7 @@ export const ListThreadIssuesResult = Schema.Struct({
 export type ListThreadIssuesResult = typeof ListThreadIssuesResult.Type;
 
 const ListIssuesTool = Tool.make("list_issues", {
-  description: "List project issues by newest update. Page with cursors=nextCursors.",
+  description: "Project issues, newest first. cursors=nextCursors.",
   parameters: Schema.Struct({
     projectId: Schema.optional(
       ProjectId.annotate({ description: "Defaults to this thread's project." }),
@@ -267,7 +267,7 @@ const ListIssuesTool = Tool.make("list_issues", {
   .annotate(Tool.OpenWorld, true);
 
 const ReadIssueTool = Tool.make("read_issue", {
-  description: "Read issue, comments and PRs by url or key.",
+  description: "Read issue, comments, PRs by URL/key.",
   parameters: IssueTargetInput,
   success: ReadIssueResult,
   failure: IssueToolError,
@@ -280,7 +280,7 @@ const ReadIssueTool = Tool.make("read_issue", {
   .annotate(Tool.OpenWorld, true);
 
 const CreateIssueTool = Tool.make("create_issue", {
-  description: "File an issue in a project's tracker.",
+  description: "File an issue in a project tracker.",
   parameters: Schema.Struct({
     projectId: Schema.optional(
       ProjectId.annotate({ description: "Defaults to this thread's project." }),
@@ -373,7 +373,7 @@ const UnlinkIssueTool = Tool.make("unlink_issue", {
   .annotate(Tool.OpenWorld, false);
 
 const ListThreadIssuesTool = Tool.make("list_thread_issues", {
-  description: "List the issues linked to a thread.",
+  description: "List issues linked to a thread.",
   parameters: ThreadTargetInput,
   success: ListThreadIssuesResult,
   failure: IssueToolError,

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { DEFAULT_TERMINAL_ID, EnvironmentId, ThreadId } from "@t3tools/contracts";
+import {
+  DEFAULT_TERMINAL_ID,
+  EnvironmentId,
+  type ProjectScript,
+  ThreadId,
+} from "@t3tools/contracts";
 
 import {
   EMPTY_TERMINAL_SESSION_STATE,
@@ -9,7 +14,9 @@ import {
 
 import { getTerminalLabel } from "@t3tools/shared/terminalLabels";
 
+import { menuActionsFromAppBarItems } from "../../components/ui/menuActionItems";
 import {
+  buildThreadTerminalMenu,
   nextOpenTerminalId,
   pickTerminalIdForBootstrap,
   previousLiveTerminalId,
@@ -112,4 +119,63 @@ it("bootstraps on the selected computer while retaining terminals on other compu
       canOperate: false,
     }),
   ).toBe("term-3");
+});
+
+describe("buildThreadTerminalMenu", () => {
+  const scripts: ReadonlyArray<ProjectScript> = [
+    {
+      id: "setup",
+      name: "Setup Worktree",
+      command: "bash scripts/t3-setup.sh",
+      icon: "configure",
+      runOnWorktreeCreate: true,
+    },
+    {
+      id: "archive",
+      name: "Archive Worktree",
+      command: "bash scripts/t3-archive.sh",
+      icon: "configure",
+      runOnWorktreeCreate: false,
+      runOnSettle: true,
+    },
+  ];
+
+  it("places terminal sessions and Open new terminal before project scripts", () => {
+    const menu = buildThreadTerminalMenu({
+      canOpenTerminal: true,
+      canOperateTerminal: true,
+      projectScripts: scripts,
+      terminalSessions: [makeMenuSession({ terminalId: DEFAULT_TERMINAL_ID, status: "running" })],
+      onOpenTerminal: () => {},
+      onOpenNewTerminal: () => {},
+      onRunProjectScript: async () => {},
+    });
+
+    expect(menu).not.toBeNull();
+    expect(menu!.items.map((section) => section.id)).toEqual(["terminals", "scripts"]);
+    expect(menuActionsFromAppBarItems(menu!.items).map((action) => action.id)).toEqual([
+      `terminal-${DEFAULT_TERMINAL_ID}`,
+      "terminal-new",
+      "script-setup",
+      "script-archive",
+    ]);
+  });
+
+  it("places Open new terminal before the empty project scripts placeholder", () => {
+    const menu = buildThreadTerminalMenu({
+      canOpenTerminal: true,
+      canOperateTerminal: true,
+      projectScripts: [],
+      terminalSessions: [],
+      onOpenTerminal: () => {},
+      onOpenNewTerminal: () => {},
+      onRunProjectScript: async () => {},
+    });
+
+    expect(menu).not.toBeNull();
+    expect(menuActionsFromAppBarItems(menu!.items).map((action) => action.id)).toEqual([
+      "terminal-new",
+      "script-none",
+    ]);
+  });
 });

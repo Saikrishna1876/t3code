@@ -69,6 +69,7 @@ export function useLogicalProjectEnvironments(
         ? projectCodespaceLabel(dedicated, assigned, messages)
         : (environment?.label ?? environmentId),
       isPrimary: environmentId === primaryEnvironmentId,
+      pinned: environment?.pinned === true,
       machine: resolveEnvironmentMachineKind(environment?.serverConfig ?? null),
     });
   };
@@ -127,8 +128,11 @@ export function useLogicalProjectEnvironments(
     }
   }
   envs.sort((a, b) => {
+    const aPinned = a.pinned === true;
+    const bPinned = b.pinned === true;
+    if (aPinned !== bPinned) return aPinned ? -1 : 1;
     if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
-    return a.label.localeCompare(b.label);
+    return a.label.localeCompare(b.label) || a.environmentId.localeCompare(b.environmentId);
   });
   return envs;
 }
