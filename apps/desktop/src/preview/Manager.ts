@@ -527,6 +527,25 @@ export const previewWindowOpenAction = (details: {
     : "navigate";
 };
 
+// Electron 43 on macOS can repeat a selection's mouseup on the host at guest-local
+// coordinates. Only the matching release in this dispatch belongs to the webview.
+const suppressGuestMouseUpEcho = (guest: Electron.WebContents, mouse: Electron.MouseInputEvent) => {
+  const host = guest.hostWebContents;
+  if (!host || host.isDestroyed()) return;
+  const suppress = (event: Electron.Event, next: Electron.MouseInputEvent) => {
+    if (
+      next.type === "mouseUp" &&
+      next.button === mouse.button &&
+      next.x === mouse.x &&
+      next.y === mouse.y
+    ) {
+      event.preventDefault();
+    }
+  };
+  host.once("before-mouse-event", suppress);
+  setImmediate(() => host.off("before-mouse-event", suppress));
+};
+
 const isPreviewRefreshShortcut = (input: Electron.Input, platform: NodeJS.Platform): boolean =>
   input.type === "keyDown" &&
   input.key.toLowerCase() === "r" &&
@@ -1611,8 +1630,12 @@ const makeNativeOperations = Effect.fn("PreviewManager.makeOperations")(function
     const humanInput = (_event: unknown, rawSignal?: unknown): void => {
       runFork(handleHumanInput(rawSignal));
     };
-    // Chromium navigates the outermost WebContents (the host app) on thumb buttons, even from guest iframes.
     const beforeMouse = (event: Electron.Event, mouse: Electron.MouseInputEvent): void => {
+      if (hostPlatform === "darwin" && mouse.type === "mouseUp" && mouse.button === "left") {
+        suppressGuestMouseUpEcho(wc, mouse);
+        return;
+      }
+      // Chromium navigates the outermost WebContents (the host app) on thumb buttons, even from guest iframes.
       // Electron reports thumb buttons as "back" and "forward", which its typings omit.
       const button: string | undefined = mouse.button;
       if (button !== "back" && button !== "forward") return;

@@ -32,6 +32,7 @@ Keep project Codespaces work available with the user's existing local provider l
 
 - Status: active. Version observed in the user's existing patch, runtime result not independently verified.
 - Required behavior: preserve desktop usability on the target Intel Mac. Retain exact Electron `43.6.0` until another version is verified on that machine and the constraint is deliberately revised.
+- On macOS, Electron 43.6.0 repeats a mouse release after text selection in a scrollable webview. Keep the preview manager's filter while pinned. Before removing it, drag across text in the Browser panel and check that no sidebar row shows Settle until the pointer reaches that row.
 - Implementation hints: `apps/desktop/package.json` pins Electron to `43.6.0` instead of upstream stable v0.1.9's `44.10.1`; `pnpm-workspace.yaml` aligns the minimum-release-age exception; `pnpm-lock.yaml` resolves the desktop importer and affected peer snapshots to `43.6.0`.
 - Regenerate the lockfile through the current package manager when dependencies change. Check the desktop importer directly; peer snapshots or other importers do not establish the active desktop runtime.
 - Verification: confirm the desktop manifest, resolved importer, installed Electron binary, and packaged runtime agree. On the target machine, inspect Electron GPU feature status and renderer information, then check representative scrolling, chat rendering, and CPU use against the user's working baseline. Do not claim acceleration based only on compilation or a version number.
