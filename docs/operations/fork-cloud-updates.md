@@ -24,7 +24,7 @@ gh auth refresh -h github.com -s codespace
 ```
 
 The task creates its own Codespace using
-`.devcontainer/fork-update/devcontainer.json`, with a short idle timeout and
+`.devcontainer/devcontainer.json`, with a short idle timeout and
 retention period. It must retain the returned name, use that exact Codespace for
 SSH, and delete only that Codespace after its validated changes are pushed. Failed
 or dirty integration work must be preserved by stopping that Codespace, recording

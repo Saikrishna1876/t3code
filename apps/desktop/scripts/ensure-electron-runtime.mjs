@@ -4,7 +4,13 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as NodeChildProcess from "node:child_process";
-import { angleFiles, angleRelease, downloadIntelAngle } from "./intel-electron.ts";
+import * as Effect from "effect/Effect";
+import {
+  angleFiles,
+  angleRelease,
+  downloadIntelAngle,
+  verifyIntelElectron,
+} from "./intel-electron.ts";
 
 const require = NodeModule.createRequire(import.meta.url);
 // oxlint-disable-next-line t3code/no-global-process-runtime -- Standalone repair script has no Effect runtime.
@@ -186,6 +192,7 @@ function resetRuntime(electronDir) {
 export async function ensureElectronRuntime() {
   const electronPackageJsonPath = require.resolve("electron/package.json");
   const electronPackageJson = JSON.parse(NodeFS.readFileSync(electronPackageJsonPath, "utf8"));
+  if (isIntelMac) await Effect.runPromise(verifyIntelElectron(electronPackageJson.version));
   const electronDir = NodePath.dirname(electronPackageJsonPath);
   const platformPath = getPlatformPath();
   const electronPath = NodePath.join(electronDir, "dist", platformPath);
@@ -201,7 +208,9 @@ export async function ensureElectronRuntime() {
     (!NodeFS.existsSync(marker) ||
       angleFiles.some(({ to }) => !NodeFS.existsSync(NodePath.join(contents, to))));
   if (needsAngle || needsInstall()) {
-    const files = isIntelMac ? await downloadIntelAngle(electronPackageJson.version) : [];
+    const files = isIntelMac
+      ? await Effect.runPromise(downloadIntelAngle(electronPackageJson.version))
+      : [];
     resetRuntime(electronDir);
     if (!installFromElectronCache(electronDir) || needsInstall()) {
       resetRuntime(electronDir);
