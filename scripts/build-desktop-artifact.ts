@@ -4325,15 +4325,16 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   };
 
   if (options.platform === "mac" && options.arch === "x64") {
-    stagePackageJson.build.extraFiles = yield* Effect.tryPromise({
-      try: () => downloadIntelAngle(electronVersion),
-      catch: (cause) =>
-        new DesktopBuildDependencyResolutionError({
-          kind: "desktop-runtime",
-          manifestPath: "apps/desktop/package.json",
-          cause,
-        }),
-    });
+    stagePackageJson.build.extraFiles = yield* downloadIntelAngle(electronVersion).pipe(
+      Effect.mapError(
+        (cause) =>
+          new DesktopBuildDependencyResolutionError({
+            kind: "desktop-runtime",
+            manifestPath: "apps/desktop/package.json",
+            cause,
+          }),
+      ),
+    );
   }
   const stagePackageJsonString = yield* encodeJsonString(stagePackageJson);
   yield* fs.writeFileString(path.join(stageAppDir, "package.json"), `${stagePackageJsonString}\n`);
