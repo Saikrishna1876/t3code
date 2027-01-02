@@ -4209,6 +4209,132 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
   );
 
   it.effect.each([
+    { wake: "queued after the turn until it is completed", ordinal: 3, ending: "completed" },
+    // PR notices keep their older ordinal while user messages run ahead of them.
+    { wake: "overtaken by the turn until it is cancelled", ordinal: 1, ending: "cancelled" },
+    { wake: "queued after the turn, except a captain's", ordinal: 3, ending: null },
+  ] as const)(
+    "holds an agent's settle of its own thread for a notification $wake",
+    ({ ordinal, ending }) =>
+      Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const eventSink = yield* EventSink.EventSinkV2;
+        const threadManagement = yield* ThreadManagementService.ThreadManagementService;
+        const now = yield* DateTime.now;
+        const key = `settle-holds-queued-wake-${ending}`;
+        const threadId = ThreadId.make(key);
+        const messageId = MessageId.make(`${key}-wake`);
+        const run = makeRun(threadId, RunId.make(key), now, { ordinal: 2, status: "running" });
+        const wake = makeRun(threadId, RunId.make(`${key}-wake`), now, {
+          ordinal,
+          status: "queued",
+          queueHeld: true,
+          startedAt: null,
+          userMessageId: messageId,
+        });
+        yield* eventSink.write({
+          events: [
+            threadCreatedEvent(
+              `${key}-thread`,
+              makeThread(
+                threadId,
+                now,
+                ending === null ? { captain: { promotedAt: DateTime.formatIso(now) } } : {},
+              ),
+            ),
+            runEvent(`${key}-run`, "run.created", run),
+            messageUpdatedEvent(
+              `${key}-wake-message`,
+              makeMessage(threadId, messageId, now, {
+                runId: wake.id,
+                role: "user",
+                createdBy: "agent",
+                creationSource: "server",
+                notification: {
+                  source: { kind: "monitor" },
+                  outcome: "failed",
+                  summary: "#42: checks failed",
+                },
+              }),
+            ),
+            runEvent(`${key}-wake-created`, "run.created", wake),
+          ],
+        });
+
+        const steps = yield* Queue.unbounded<"kept waiting" | "tried to settle">();
+        const getRecords = orchestrator.getThreadRecords;
+        using _records = vi
+          .spyOn(orchestrator, "getThreadRecords")
+          .mockImplementation((target, fields, filter) =>
+            getRecords(target, fields, filter).pipe(
+              Effect.tap(() =>
+                // Read only after a first check that did not settle.
+                filter?.turnItemTypes?.includes("run_interrupt_request")
+                  ? Queue.offer(steps, "kept waiting")
+                  : Effect.void,
+              ),
+            ),
+          );
+        const closeIfUnchanged = orchestrator.closeThreadIfUnchanged;
+        using _close = vi
+          .spyOn(orchestrator, "closeThreadIfUnchanged")
+          .mockImplementation((input) =>
+            Queue.offer(steps, "tried to settle").pipe(Effect.andThen(closeIfUnchanged(input))),
+          );
+        const close = yield* threadManagement
+          .closeAfterRun({
+            action: "settle",
+            projectId: (yield* orchestrator.getThreadProjection(threadId)).thread.projectId,
+            threadId,
+            runId: run.id,
+          })
+          .pipe(Effect.forkChild({ startImmediately: true }));
+        yield* eventSink.write({
+          events: [
+            runEvent(`${key}-completed`, "run.updated", {
+              ...run,
+              status: "completed",
+              completedAt: now,
+            }),
+            // Stop keeps the held wake queued once the turn ends.
+            turnItemUpdatedEvent(
+              `${key}-stop`,
+              makeTurnItem(threadId, TurnItemId.make(`${key}-stop`), now, {
+                type: "run_interrupt_request",
+                runId: run.id,
+                status: "completed",
+                message: "Stopped by user",
+              }),
+            ),
+          ],
+        });
+        assert.equal(
+          yield* Queue.take(steps),
+          ending === null ? "tried to settle" : "kept waiting",
+        );
+        if (ending === null) yield* Fiber.join(close);
+        const before = yield* orchestrator.getThreadProjection(threadId);
+        assert.equal(before.thread.settledOverride, ending === null ? "settled" : null);
+        assert.equal(before.runs.find(({ id }) => id === wake.id)?.status, "queued");
+        if (ending === null) return;
+
+        yield* eventSink.write({
+          events: [
+            runEvent(`${key}-wake-ended`, "run.updated", {
+              ...wake,
+              status: ending,
+              startedAt: ending === "completed" ? now : null,
+              completedAt: now,
+            }),
+          ],
+        });
+        yield* Fiber.join(close);
+        const { thread } = yield* orchestrator.getThreadProjection(threadId);
+        assert.equal(thread.settledOverride, "settled");
+      }),
+  );
+
+  it.effect.each([
     { action: "archive", work: "subagent", ending: "Stop" },
     { action: "settle", work: "subagent", ending: "Stop" },
     { action: "settle", work: "subagent", ending: "a Stop recorded before the wait" },
@@ -5691,6 +5817,91 @@ it.layer(layerTest)("OrchestrationV2LayerLive lifecycle", (it) => {
           result: null,
         });
       }),
+  );
+
+  it.effect("startup recovery cancels a task whose thread was deleted right before the stop", () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const parentThreadId = ThreadId.make("delegate-deleted-before-stop");
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make(`${parentThreadId}:create`),
+        threadId: parentThreadId,
+        projectId: ProjectId.make(`${parentThreadId}:project`),
+        title: "Delegating parent",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: process.cwd(),
+      });
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make(`${parentThreadId}:message`),
+        threadId: parentThreadId,
+        messageId: MessageId.make(`${parentThreadId}:message`),
+        text: "Delegate a review",
+        attachments: [],
+        modelSelection,
+        dispatchMode: { type: "start_immediately" },
+      });
+      const parentRun = (yield* orchestrator.getThreadProjection(parentThreadId)).runs[0]!;
+      yield* orchestrator.dispatch({
+        type: "delegated_task.request",
+        commandId: CommandId.make(`${parentThreadId}:delegate`),
+        parentThreadId,
+        parentRunId: parentRun.id,
+        parentNodeId: parentRun.rootNodeId!,
+        task: "Review the diff",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        completionWake: "always",
+        createdBy: "agent",
+        creationSource: "mcp",
+      });
+      const childThreadId = (yield* orchestrator.getThreadProjection(parentThreadId)).subagents[0]!
+        .childThreadId!;
+      // The task's own delegate is deleted with it and must not hold its result back.
+      const childRun = (yield* orchestrator.getThreadProjection(childThreadId)).runs[0]!;
+      yield* orchestrator.dispatch({
+        type: "delegated_task.request",
+        commandId: CommandId.make(`${childThreadId}:delegate`),
+        parentThreadId: childThreadId,
+        parentRunId: childRun.id,
+        parentNodeId: childRun.rootNodeId!,
+        task: "Review the tests",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        completionWake: "always",
+        createdBy: "agent",
+        creationSource: "mcp",
+      });
+      // Startup recovery's command prefix skips the reaction that tells the parent, as a stop does.
+      yield* orchestrator.dispatch({
+        type: "thread.delete",
+        commandId: CommandId.make(`command:runtime-reconcile:${childThreadId}:delete`),
+        threadId: childThreadId,
+      });
+      const child = yield* orchestrator.getThreadProjection(childThreadId);
+      assert.isNotNull(child.thread.deletedAt);
+      assert.deepEqual(
+        child.runs.map((run) => run.status),
+        ["cancelled"],
+      );
+
+      yield* orchestrator.recoverDelegatedTasks;
+      const parent = yield* orchestrator.getThreadProjection(parentThreadId);
+      assert.deepEqual(
+        parent.subagents.map((task) => task.status),
+        ["cancelled"],
+      );
+    }),
   );
 });
 

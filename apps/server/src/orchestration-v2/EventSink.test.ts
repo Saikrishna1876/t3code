@@ -87,6 +87,7 @@ import {
   turnItemUpdatedEvent,
 } from "../../testkit/PersistenceFixtures.ts";
 import { makePersistenceLayers } from "../../testkit/PersistenceLayers.ts";
+import { layerReaderDatabase, traceSqlRouting } from "../persistence/testkit/SqliteRouting.ts";
 
 const {
   layerDatabase,
@@ -2155,13 +2156,14 @@ describe("EventSinkV2 background roster before a newer turn", () => {
       });
       const writeFromOldRun = (
         suffix: string,
-        pendingBackgroundTasks: ReadonlyArray<typeof task>,
+        pendingBackgroundTasks: OrchestrationV2ProviderThread["pendingBackgroundTasks"],
       ) =>
         eventSink.writeIfProviderThreadOwner({
           providerThreadId,
           runId: oldRun.id,
           activeAttemptId: oldAttemptId,
           expectedLastRunOrdinal: 1,
+          ownerLostBefore: true,
           events: [
             providerThreadUpdatedEvent(`event:roster-before-turn:${suffix}`, {
               ...claimed,
@@ -2180,6 +2182,12 @@ describe("EventSinkV2 background roster before a newer turn", () => {
       assert.deepEqual(cleared?.pendingBackgroundTasks, []);
       assert.equal(cleared?.lastRunOrdinal, 2);
       assert.equal(cleared?.status, "active");
+
+      const { queries, trace } = traceSqlRouting();
+      assert.isTrue((yield* writeFromOldRun("listed", [task])).committed);
+      const { runId: _, ...unstamped } = task;
+      assert.isFalse((yield* writeFromOldRun("same", [unstamped]).pipe(trace)).committed);
+      assert.isTrue((yield* writeFromOldRun("clear-again", [])).committed);
 
       yield* eventSink.write({
         events: [
@@ -2203,9 +2211,18 @@ describe("EventSinkV2 background roster before a newer turn", () => {
           },
         ],
       });
-      assert.isFalse((yield* writeFromOldRun("late", [task])).committed);
+      assert.isFalse((yield* writeFromOldRun("late", [task]).pipe(trace)).committed);
+      assert.deepEqual([...new Set(queries.map((row) => row.connection))], ["reader"]);
       assert.deepEqual((yield* stored)?.pendingBackgroundTasks, []);
-    }).pipe(Effect.provide(Layer.fresh(layerTest))),
+    }).pipe(
+      Effect.provide(
+        EventSink.layer.pipe(
+          Layer.provideMerge(Layer.mergeAll(EventStore.layer, ProjectionStore.layer)),
+          Layer.provide(NodeCrypto.layerDigest),
+          Layer.provide(layerReaderDatabase),
+        ),
+      ),
+    ),
   );
 });
 
@@ -2305,7 +2322,7 @@ const layerWorkerSink = (layerOutbox = EffectOutbox.layer) =>
 
 /** Calls `onRequest` with every statement or batch sent to a SQLite worker. */
 const observeWorkerRequests = (
-  onRequest: (request: { readonly batch?: unknown; readonly atomic?: boolean }) => void,
+  onRequest: (request: { readonly batch?: unknown; readonly atomic?: "read" | "write" }) => void,
 ) =>
   Effect.acquireRelease(
     Effect.sync(() => {
@@ -2525,7 +2542,7 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
 
   it.effect("commits commands and multi-event writes in one atomic round trip", () =>
     Effect.gen(function* () {
-      const posted: Array<{ readonly batch?: unknown; readonly atomic?: boolean }> = [];
+      const posted: Array<{ readonly batch?: unknown; readonly atomic?: "read" | "write" }> = [];
       yield* observeWorkerRequests((request) => posted.push(request));
 
       yield* Effect.gen(function* () {
@@ -2575,7 +2592,7 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
         assert.isTrue(res.committed);
         assert.deepEqual(
           posted.map((request) => request.atomic),
-          [true],
+          ["write"],
         );
 
         // A repeated command returns the first result and stores nothing.
@@ -2617,7 +2634,7 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
         assert.equal(writeRes.length, 2);
         assert.deepEqual(
           posted.map((request) => request.atomic),
-          [true],
+          ["write"],
         );
 
         const storedThread = yield* projections.getThread(threadId);
@@ -2930,7 +2947,7 @@ describe("EventSinkV2 commit ordering and interruption consistency", () => {
         ).pipe(Layer.provide(EffectOutbox.layer));
         let onAtomicBatchPosted: (() => void) | undefined;
         yield* observeWorkerRequests((request) => {
-          if (request.atomic !== true) return;
+          if (request.atomic !== "write") return;
           const callback = onAtomicBatchPosted;
           onAtomicBatchPosted = undefined;
           callback?.();
