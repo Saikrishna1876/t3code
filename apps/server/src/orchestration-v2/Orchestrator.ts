@@ -15558,6 +15558,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         });
       }
       const prefix = "runtime-request:captain:";
+      // An answer goes to the session that asked, so another session's question needs its own card.
       for (const item of projection.turnItems) {
         if (item.type !== "user_input_request" || !item.requestId.startsWith(prefix)) continue;
         const [question] = item.questions;
